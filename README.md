@@ -293,6 +293,8 @@ normal on January 1:
     themselves after a while.
   - **Nativity Scene** (one per level): works like an extra church. On its own it doubles all damage,
     like a church; with a church as well, damage is tripled.
+- **Christmas music** replaces the usual music: *Jingle Bells*, *Deck the Halls* and *We Wish You a
+  Merry Christmas* (all traditional and free to use), played on the game's own instruments with sleigh bells.
 - **Every alien and boss wears a Santa hat**, even in the Alien Book. The five-headed aliens get one
   on every head.
 
