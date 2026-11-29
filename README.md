@@ -299,6 +299,14 @@ normal on January 1:
 A note on the title screen says the Christmas update is on. Christmas buildings built in December
 keep working afterwards, but can't be built again until next December.
 
+## A secret (spoilers!)
+
+Very rarely (about 1 alien in 350, on any level except Training Camp, at most once per level) a
+tiny **baby dragon** flies out instead of the usual alien. Bonk it and it flies home dizzy, a
+message says something new is in level select, and a very small 🐉 button appears next to the
+build number there. It opens a page that says **The Red Dragon is not evil**, with the Red Dragon
+and its baby. The baby dragon gets an Alien Book page only once it has been bonked.
+
 ## Alien Book
 
 The **📖 Alien Book** button in level select (under the list of levels) opens the Alien Book.
