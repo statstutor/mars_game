@@ -301,7 +301,7 @@ keep working afterwards, but can't be built again until next December.
 
 ## A secret (spoilers!)
 
-Very rarely (about 1 alien in 350, on any level except Training Camp, at most once per level) a
+Very rarely (about 1 alien in 275, on any level except Training Camp, at most once per level) a
 tiny **baby dragon** flies out instead of the usual alien. Bonk it and it flies home dizzy, a
 message says something new is in level select, and a very small 🐉 button appears next to the
 build number there. It opens a page that says **The Red Dragon is not evil**, with the Red Dragon

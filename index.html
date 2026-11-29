@@ -418,7 +418,7 @@ const BASE = 30;            // thickness of the diorama slab
 const ECAP = 100;           // energy storage
 const COMET_CD = 15;        // seconds between comets
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = 76;
+const BUILD = 77;
 // The Christmas update: all of December (by the player's own clock) it snows on every world, buildings
 // far from a giant oven freeze, there are Christmas buildings, and every alien wears a Santa hat.
 const XMAS = new Date().getMonth() === 11;
@@ -6810,8 +6810,8 @@ const KIND_LINES = {
   fivehead: ['kip', 'That alien has five heads! Every hit knocks one off, but leave it alone and a head grows back. Five quick hits!'],
   shellbig: ['kip', 'A giant shell-beast! The big ones smash buildings flat if nobody stops them. Send the knights!'],
 };
-// The secret baby dragon: about 1 alien in 350 (never in the tutorial, never twice in one level)
-const BABY_CHANCE = 1 / 350;
+// The secret baby dragon: about 1 alien in 275 (never in the tutorial, never twice in one level)
+const BABY_CHANCE = 1 / 275;
 function pickKind() {
   if (!LEVELS[S.level].tutorial && !S.babyHere && Math.random() < BABY_CHANCE) { S.babyHere = 1; return 'babydragon'; }
   const mix = (LEVELS[S.level].critters || {}).mix || { basic: 1 };
