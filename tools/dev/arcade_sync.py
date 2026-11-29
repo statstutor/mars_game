@@ -11,8 +11,8 @@ lines = src.split('\n'); assert lines[5] == old.split('\n')[5]
 lines.insert(6, head_block); s = '\n'.join(lines)
 s = once(s, "    if (LEVEL_WORLD[S.level]) { WORLDS_DONE[LEVEL_WORLD[S.level]] = true; store.set('mmb-worlds', WORLDS_DONE); }",
              "    markDone(S.level);\n    if (LEVEL_WORLD[S.level]) { WORLDS_DONE[LEVEL_WORLD[S.level]] = true; store.set('mmb-worlds', WORLDS_DONE); }")
-s = once(s, "`<p class=\"small-note\" style=\"text-align:right\">Build ${BUILD}</p>`",
-             "`<p class=\"small-note\" style=\"text-align:right\">${window.AB ? '<a href=\"/\" style=\"float:left;color:inherit\">🏠 Games</a>' : ''}Build ${BUILD}</p>`")
+s = once(s, "`<p class=\"small-note\" style=\"text-align:right\">${store.get('mmb-baby'",
+             "`<p class=\"small-note\" style=\"text-align:right\">${window.AB ? '<a href=\"/\" style=\"float:left;color:inherit\">🏠 Games</a>' : ''}${store.get('mmb-baby'")
 PH = "addEventListener('pagehide', saveGame);"
 k = old.index('// ---------------------------------------------------------------- site leaderboard (Animal Blossom)')
 s = once(s, PH, old[k:old.index(PH)] + PH)
