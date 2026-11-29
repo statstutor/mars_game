@@ -305,7 +305,8 @@ Very rarely (about 1 alien in 275, on any level except Training Camp, at most on
 tiny **baby dragon** flies out instead of the usual alien. Bonk it and it flies home dizzy, a
 message says something new is in level select, and a very small 🐉 button appears next to the
 build number there. It opens a page that says **The Red Dragon is not evil**, with the Red Dragon
-and its baby. The baby dragon gets an Alien Book page only once it has been bonked.
+and its baby. A tiny **see more** link on that page adds one more line: *There used to be a war
+between them.* The baby dragon gets an Alien Book page only once it has been bonked.
 A player who has beaten all 28 kinds of alien in the Alien Book sees baby dragons more often: about
 1 in 150. The Alien Book is saved per player (in their cloud save on animalblossom.com), so only that
 player gets the boost.
