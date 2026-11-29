@@ -421,7 +421,7 @@ const BASE = 30;            // thickness of the diorama slab
 const ECAP = 100;           // energy storage
 const COMET_CD = 15;        // seconds between comets
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = 84;
+const BUILD = 85;
 // The Christmas update: all of December (by the player's own clock) it snows on every world, buildings
 // far from a giant oven freeze, there are Christmas buildings, and every alien wears a Santa hat.
 const XMAS = new Date().getMonth() === 11;
@@ -10478,7 +10478,8 @@ function showSecret() {
     <h2>The Red Dragon is not evil</h2>
     <canvas id="secret-cv" width="560" height="250" style="width:100%;height:auto;border-radius:16px;background:linear-gradient(#2a3a7a,#f2a46b)"></canvas>
     <p style="margin:6px 0 0;text-align:right"><button class="secret-more" id="secret-more" type="button">see more</button></p>
-    <p id="secret-war" hidden><b>There used to be a war between them.</b></p>
+    <div id="secret-war" hidden><p style="margin:0 0 8px"><b>There used to be a war between them.</b></p>
+      <canvas id="lore-cv" width="560" height="250" style="width:100%;height:auto;border-radius:16px"></canvas></div>
     <div class="row"><button class="btn alt" id="secret-close">Back to level select</button></div>`, true);
   $('#secret-close').addEventListener('click', showTitle);
   $('#secret-more').addEventListener('click', () => { $('#secret-war').hidden = false; $('#secret-more').parentElement.remove(); });
@@ -10497,9 +10498,60 @@ function showSecret() {
       const a = (t * 0.35 + i / 5) % 1, x = 300 + Math.sin(i * 2.3 + t) * 40, y = 150 - a * 130, r = 6 + i % 2 * 2;
       g.globalAlpha = 1 - a; g.fillStyle = '#ff6b81'; g.beginPath(); g.moveTo(x, y + r); g.bezierCurveTo(x - r * 1.6, y - r * 0.4, x - r * 0.6, y - r * 1.5, x, y - r * 0.6); g.bezierCurveTo(x + r * 0.6, y - r * 1.5, x + r * 1.6, y - r * 0.4, x, y + r); g.fill(); g.globalAlpha = 1;
     }
+    const lore = $('#lore-cv'); if (lore && !$('#secret-war').hidden) drawLore(lore, t);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+}
+// "see more": the story before and after the war, as two pictures in the game's own style
+// (from a drawing by the game's first player: before, the dragon fought the knights; after, it is on
+// their side, and a wizard faces the black octopus)
+function drawLore(cv, t) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, pw = (W - 12) / 2;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  const real = S; if (!S || !S.tiles) { if (!bookS) bookS = newState(TUT); S = bookS; }
+  const who = (fn, obj, x, y, sc, rot = 0) => { const p = critWorld(obj); g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(sc, sc); g.translate(-p.x, -p.y); fn(g, obj); g.restore(); };
+  try {
+    for (const [i, label] of [[0, 'Before'], [1, 'After']]) {
+      g.save(); g.translate(i * (pw + 12), 0);
+      g.beginPath(); g.roundRect(0, 0, pw, H, 14); g.clip();
+      const sky = g.createLinearGradient(0, 0, 0, H);
+      if (i === 0) { sky.addColorStop(0, '#3a1a3a'); sky.addColorStop(1, '#c4552d'); } else { sky.addColorStop(0, '#2a3a7a'); sky.addColorStop(1, '#f2a46b'); }
+      g.fillStyle = sky; g.fillRect(0, 0, pw, H);
+      g.fillStyle = i === 0 ? '#6a3a2a' : '#4f7a4a'; g.fillRect(0, 205, pw, 45);
+      if (i === 0) {
+        // the war: an angry dragon breathing fire, a knight fighting back, another knocked over
+        const fl = 0.4 + 0.15 * Math.sin(t * 20);
+        g.save(); g.translate(205, 200); g.scale(-1.6, 1.6); drawDragon(g, { t, flying: false, hit: 0, breath: fl, enraged: true }, Math.sin(t * 5) * 2); g.restore();
+        for (let k = 0; k < 6; k++) { const a = ((t * 1.6 + k / 6) % 1); ell(g, 125 - a * 60, 128 + a * 40 + Math.sin(k + t * 9) * 4, 9 - a * 5, 7 - a * 4, `rgba(255,${120 + k * 20},40,${0.85 - a * 0.7})`); }
+        const sw = (t % 0.9) < 0.25 ? 0.25 - (t % 0.9) : 0;
+        who(drawKnight, { x: 0.5, y: 0.5, t, i: 0, hp: 2, maxhp: 4, state: 'fight', swing: sw, hit: 0, face: 1, seed: 1 }, 62, 208, 3.2);
+        who(drawKnight, { x: 0.5, y: 0.5, t, i: 1, hp: 0, maxhp: 4, state: 'heal', swing: 0, hit: 0, face: 1, seed: 2 }, 128, 226, 3.2, -1.45);
+        for (let k = 0; k < 3; k++) { const a = t * 6 + k * 2.1; ell(g, 118 + Math.cos(a) * 16, 196 + Math.sin(a) * 5, 3.4, 3.4, '#ffd166'); }
+      } else {
+        // after: the dragon flies calmly on our side, and a wizard zaps a black octopus
+        const dy = Math.sin(t * 1.6) * 6;
+        g.save(); g.translate(180, 95 + dy); g.scale(-1.15, 1.15); drawDragon(g, { t: t * 0.8, flying: true, hit: 0, breath: 0 }, 0); g.restore();
+        const zap = (t % 1.4) < 0.45;
+        who(drawCritter, { kind: 'octo', x: 0.5, y: 0.5, hx: 0.5, hy: 0.5, col: '#1a1530', state: 'walk', t, seed: 1.3, hp: 30, maxhp: 30, hit: (t % 1.4) > 0.32 && (t % 1.4) < 0.4 ? 0.1 : 0, face: 1, loot: {}, fighting: 1, grown: 0, shield: 0, power: 0, book: true }, 72, 222, 2.6);
+        who(drawWizard, { x: 0.5, y: 0.5, t, face: -1, seed: 2, cast: zap ? 0.3 : 0 }, 205, 222, 3.4);
+        if (zap) {
+          g.save(); g.lineCap = 'round'; g.shadowColor = '#b48cff'; g.shadowBlur = 18;
+          for (const [w, c] of [[9, 'rgba(150,100,255,0.9)'], [3.5, '#ffffff']]) {
+            g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(183, 158);
+            for (let k = 1; k <= 8; k++) { const f = k / 8; g.lineTo(183 + (98 - 183) * f, 158 + (188 - 158) * f + Math.sin(f * 12 + t * 30) * 5 * (1 - f)); }
+            g.stroke();
+          }
+          g.restore();
+          for (let k = 0; k < 6; k++) { const a = t * 8 + k; ell(g, 98 + Math.cos(a) * 14, 188 + Math.sin(a) * 9, 2.6, 2.6, k % 2 ? '#ffffff' : '#c9a7ff'); }
+          ell(g, 98, 188, 9, 9, 'rgba(243,232,255,0.9)');
+        }
+      }
+      g.fillStyle = 'rgba(20,14,43,0.75)'; g.beginPath(); g.roundRect(10, 10, 74, 26, 13); g.fill();
+      g.fillStyle = '#ffffff'; g.font = '700 15px Fredoka, sans-serif'; g.textAlign = 'center'; g.fillText(label, 47, 28);
+      g.restore();
+    }
+  } finally { S = real; }
 }
 
 // ---------------------------------------------------------------- UI
