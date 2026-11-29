@@ -418,7 +418,7 @@ const BASE = 30;            // thickness of the diorama slab
 const ECAP = 100;           // energy storage
 const COMET_CD = 15;        // seconds between comets
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = 77;
+const BUILD = 78;
 // The Christmas update: all of December (by the player's own clock) it snows on every world, buildings
 // far from a giant oven freeze, there are Christmas buildings, and every alien wears a Santa hat.
 const XMAS = new Date().getMonth() === 11;
@@ -4603,9 +4603,10 @@ function bookAlien(c) {
   }
   const k = c.kind || 'basic';
   if (!ALIEN_INFO[k]) return;
-  const first = !BOOK.aliens[k];
+  const first = !BOOK.aliens[k], wasAll = allAliensBeaten();
   BOOK.aliens[k] = (BOOK.aliens[k] || 0) + 1;
   bookSave(first && ALIEN_INFO[k].name);
+  if (!wasAll && allAliensBeaten()) setTimeout(() => toast('🏆 Every alien beaten! Something rare will show up more often now…', 'good'), 1500);
 }
 // bosses: noticed from the level's "defeated" flags
 function bookBosses() {
@@ -6810,10 +6811,12 @@ const KIND_LINES = {
   fivehead: ['kip', 'That alien has five heads! Every hit knocks one off, but leave it alone and a head grows back. Five quick hits!'],
   shellbig: ['kip', 'A giant shell-beast! The big ones smash buildings flat if nobody stops them. Send the knights!'],
 };
-// The secret baby dragon: about 1 alien in 275 (never in the tutorial, never twice in one level)
-const BABY_CHANCE = 1 / 275;
+// The secret baby dragon: about 1 alien in 275 (never in the tutorial, never twice in one level).
+// A player who has beaten all 28 kinds of alien in the Alien Book sees it more often: 1 in 150.
+const allAliensBeaten = () => { const b = BOOK || ensureBook(); return BOOK_ORDER.every(id => id === 'babydragon' || b.aliens[id]); };
+const babyChance = () => allAliensBeaten() ? 1 / 150 : 1 / 275;
 function pickKind() {
-  if (!LEVELS[S.level].tutorial && !S.babyHere && Math.random() < BABY_CHANCE) { S.babyHere = 1; return 'babydragon'; }
+  if (!LEVELS[S.level].tutorial && !S.babyHere && Math.random() < babyChance()) { S.babyHere = 1; return 'babydragon'; }
   const mix = (LEVELS[S.level].critters || {}).mix || { basic: 1 };
   let r = Math.random() * Object.values(mix).reduce((a, b) => a + b, 0);
   for (const [k, w] of Object.entries(mix)) {
