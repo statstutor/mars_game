@@ -171,8 +171,8 @@ body.cramped #tip.idle { display: none; }
 .levels { max-height: 46vh; overflow-y: auto; }
 .secret-btn { font-size: 5px; line-height: 1; padding: 1px; margin-right: 3px; background: none; border: 0; cursor: pointer; opacity: 0.4; vertical-align: 1px; }
 .secret-btn:hover, .secret-btn:focus-visible { opacity: 1; }
-.secret-more { font: 700 7px var(--body, sans-serif); color: #8cc4ff; opacity: 0.6; background: none; border: 0; padding: 0 1px; cursor: pointer; text-decoration: underline; }
-.secret-more:hover, .secret-more:focus-visible { opacity: 1; }
+.secret-more { font: 700 6px var(--body, sans-serif); color: #3a3180; opacity: 1; background: none; border: 0; padding: 0 1px; cursor: pointer; text-decoration: underline; }
+.secret-more:hover, .secret-more:focus-visible { color: #5a50b0; }
 .xmas-note { margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; background: rgba(224, 48, 60, 0.16); border: 1px solid rgba(255, 120, 130, 0.45); font-size: 14px; }
 .lvl.cont { border-color: var(--leaf); background: rgba(95, 211, 141, 0.1); }
 .lvl.cont:hover { border-color: var(--leaf); background: rgba(95, 211, 141, 0.18); }
@@ -420,7 +420,7 @@ const BASE = 30;            // thickness of the diorama slab
 const ECAP = 100;           // energy storage
 const COMET_CD = 15;        // seconds between comets
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = 81;
+const BUILD = 82;
 // The Christmas update: all of December (by the player's own clock) it snows on every world, buildings
 // far from a giant oven freeze, there are Christmas buildings, and every alien wears a Santa hat.
 const XMAS = new Date().getMonth() === 11;
