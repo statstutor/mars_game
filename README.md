@@ -291,6 +291,8 @@ normal on January 1:
   - **Santa's Sleigh** (one per level): every 45 seconds it flies over the colony and drops 3
     presents. Tap a present to open it (metal, water, food or crystals); unopened ones open by
     themselves after a while.
+  - **Nativity Scene** (one per level): works like an extra church. On its own it doubles all damage,
+    like a church; with a church as well, damage is tripled.
 - **Every alien and boss wears a Santa hat**, even in the Alien Book. The five-headed aliens get one
   on every head.
 
