@@ -205,7 +205,7 @@ screen, saved on the device), and one day come home to free Earth.
       gets hurt.
     - It brings more octopuses, and at half health it flies into the clouds and comes back
       angrier.
-    - Beating it frees Earth and plays the ending.
+    - Beating it frees Earth and plays the ending, and unlocks the secret Lava Planet (see below).
 
     **Research works on Earth too.** Build **research labs** for science (each level starts with
     30) and open the tech tree. On Earth you already own all the usual research, except the
@@ -278,7 +278,7 @@ Research from Levels 4 and 5 carries into the next level when you finish them.
 
 Every December (by the player's own clock) the game turns Christmassy by itself, and goes back to
 normal on January 1:
-- **Snow** falls on every world and dusts the ground (not in the lava-tube city of Under Mars).
+- **Snow** falls on every world and dusts the ground (not in the lava-tube city of Under Mars or on the Lava Planet).
 - **It's cold everywhere.** Buildings that aren't on or next to a **giant oven** freeze and work at
   half speed (Uranus and Neptune stay at 40%). Every level can build giant ovens. Training Camp gets
   the snow but no freezing.
@@ -315,10 +315,25 @@ A player who has beaten all 28 kinds of alien in the Alien Book sees baby dragon
 1 in 150. The Alien Book is saved per player (in their cloud save on animalblossom.com), so only that
 player gets the boost.
 
+## A secret level: the Lava Planet (spoilers!)
+
+Freeing Earth unlocks a secret **Level 45, The Lava Planet**, at the bottom of level select (the
+"Earth is free!" screen says so). Until then the level, and its aliens' Alien Book page, stay
+completely hidden.
+- A world of erupting volcanoes, bubbling lava pools, golden ore and glowing lava vents, under a
+  smoky red sky.
+- Its aliens are the **Volcano, Lava Monster, Living Chicken Nuggets**: lumpy golden nuggets with
+  flame hair, glowing lava cracks and a bite already taken out of them. They take **12 hits** and
+  everything can hurt them. Hurt one to half its health and it gets **scared** (scared face, sweat
+  drop) and runs **twice as fast**.
+- Goals: 3 geothermal plants, a wizard hut, 5 knights and police, 16 colonists, and 15 nuggets.
+- No snow here at Christmas: it's too hot. The nuggets still wear Santa hats.
+- The nuggets don't count toward "all 28 aliens beaten" for the baby dragon.
+
 ## Alien Book
 
 The **📖 Alien Book** button in level select (under the list of levels) opens the Alien Book.
-It has four sections: **Aliens** (28 kinds), **Bosses** (16), **Buildings** (72) and **Helpers** (11). Each alien and boss page has a moving picture of
+It has four sections: **Aliens** (28 kinds, plus the Lava Planet's nuggets once Earth is free), **Bosses** (16), **Buildings** (72) and **Helpers** (11). Each alien and boss page has a moving picture of
 the alien, drawn the same way as in the game, plus:
 - its health
 - what hurts it

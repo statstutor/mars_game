@@ -159,6 +159,7 @@ body.cramped #tip.idle { display: none; }
 .lvl.plu .n { background: #e8d4bc; color: #4e3e30; } .lvl.plu .go { color: #f0dcc8; }
 .lvl.locked { opacity: 0.5; cursor: default; }
 .lvl.earth .n { background: #5fa852; color: #ffffff; } .lvl.earth .go { color: #9fe08a; }
+.lvl.lava .n { background: #ff6a1a; color: #ffffff; box-shadow: 0 0 0 2px #ffd166 inset; } .lvl.lava .go { color: #ffb03a; }
 .lvl.earth2 .n { background: #e03a3a; color: #ffffff; box-shadow: 0 0 0 2px #ffd166 inset; } .lvl.earth2 .go { color: #ff9b7a; }
 .lvl.nep .n { background: #3f6fd8; } .lvl.nep .go { color: #9fc0ff; }
 .lvl.nep2 .n { background: #dff6ff; color: #1a2f78; } .lvl.nep2 .go { color: #dff6ff; }
@@ -421,7 +422,7 @@ const BASE = 30;            // thickness of the diorama slab
 const ECAP = 100;           // energy storage
 const COMET_CD = 15;        // seconds between comets
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = 87;
+const BUILD = 88;
 // The Christmas update: all of December (by the player's own clock) it snows on every world, buildings
 // far from a giant oven freeze, there are Christmas buildings, and every alien wears a Santa hat.
 const XMAS = new Date().getMonth() === 11;
@@ -693,10 +694,10 @@ const TECHS = [
 const TECH = Object.fromEntries(TECHS.map(t => [t.id, t]));
 const lvlNum = i => LEVELS[i].num || i + 1;
 // how a level is named on screen: bonus levels (Glorp, the black hole) say so instead of a number
-const lvlName = i => LEVELS[i].tutorial ? 'Tutorial' : LEVELS[i].bonus || LEVELS[i].voidLevel || LEVELS[i].mixup ? 'Bonus level' : 'Level ' + lvlNum(i);
-// Christmas: snow everywhere except the lava-tube city; freezing everywhere it snows except Training Camp
+const lvlName = i => LEVELS[i].tutorial ? 'Tutorial' : LEVELS[i].lavaWorld ? 'Secret level' : LEVELS[i].bonus || LEVELS[i].voidLevel || LEVELS[i].mixup ? 'Bonus level' : 'Level ' + lvlNum(i);
+// Christmas: snow everywhere except the lava-tube city and the Lava Planet; freezing everywhere it snows except Training Camp
 const XMAS_TOOLS = ['xtree', 'gingerbread', 'snowman', 'snowball', 'sleigh', 'nativity'];
-const xmasSnow = () => XMAS && !!S && !LEVELS[S.level].under;
+const xmasSnow = () => XMAS && !!S && !LEVELS[S.level].under && !LEVELS[S.level].lavaWorld;
 const xmasCold = () => xmasSnow() && !LEVELS[S.level].tutorial;
 // buildings shown in the toolbar: the level's own list plus whatever research has unlocked
 function levelTools() {
@@ -3215,6 +3216,59 @@ LEVELS.push({
     fact: '<b>Real missions:</b> robots like Curiosity and Perseverance are driving around Mars right now, studying its rocks.' },
 });
 const TUT = LEVELS.findIndex(L => L.tutorial);
+
+// ---------------------------------------------------------------- secret: the Lava Planet (level 45)
+// Appears in level select once Earth is free. Its aliens are the Volcano, Lava Monster, Living
+// Chicken Nuggets, and they only show up in the Alien Book from then on too.
+const lavaOpen = () => !!store.get('mmb-earth-free', false);
+LEVELS.push({
+  name: 'The Lava Planet', num: 45, lavaWorld: true,
+  seed: 331, n: 11, offworld: true, sky: 'lava', sun: 0.7, knights: true, wizards: true,
+  map: { ice: 0, mountains: [[1, 1, 1.0], [10, 9, 0.9], [9, 1, 0.7]], craters: [[3, 3], [8, 4], [2, 8], [7, 8]], ore: [[5, 2, 1.1], [1, 5, 1.0]], vents: [[5, 5], [4, 8], [8, 6], [3, 5], [6, 3]], ruins: [] },
+  start: { metal: 260, energy: 60, water: 60, food: 100, crystals: 10 },
+  planet: { temp: 780, press: 140, o2: 0 },
+  tools: ['solar', 'geo', 'condenser', 'mine', 'oredrill', 'greenhouse', 'habitat', 'restaurant', 'cafe', 'lemon', 'lemonade', 'tower', 'zapper', 'castle', 'police', 'wizhut', 'church', 'crafter', 'recycle'],
+  prebuilt: [['habitat', 5, 9], ['habitat', 6, 9], ['condenser', 4, 9], ['geo', 4, 8], ['greenhouse', 7, 9], ['castle', 6, 7]],
+  critters: { every: [10, 15], max: 8, speed: 1, after: () => S.time > 25, mix: { nugget: 1 } },
+  pal: {
+    plain: ['#5a3a3a', '#4a2c2c', '#3a2020'], ore: ['#d8a84a', '#b8883a', '#946a2a'], ice: ['#e8d7b0', '#c9b58a', '#a8946b'],
+    crater: ['#ff7a2a', '#e0501a', '#b83a14'], rock: ['#4a2626', '#3a1c1c', '#2a1414'], vent: ['#ffb03a', '#ff7a1a', '#d9501a'], ruin: ['#b98a5a', '#957046', '#7a5a38'],
+    sides: ['#3a1c1c', '#2e1616', '#241010', '#1a0a0a'],
+  },
+  deco: { pebble: '#ff9a4a', rim: '#ff6a1a', pit: '#ff5a1a', pit2: '#ffb03a', cone: ['#5a2a2a', '#3a1c1c', '#4a2222'], crys: ['#c87a1a', '#ffc04a'] },
+  tileInfo: {
+    plain: ['Cooled lava rock', 'Dark rock that was runny lava not long ago. It is still warm. Flat and buildable.'],
+    ore: ['Golden crumbs', 'Crunchy golden rocks that look a lot like nugget breading. They are full of metal. Mines go here.'],
+    crater: ['Lava pool', 'A bubbling pool of lava. The living chicken nuggets climb out of these.'],
+    rock: ['Volcano', 'An erupting volcano. Much too hot to build on.'],
+    vent: ['Lava vent', 'Glowing lava just under the crust. A geothermal plant here makes a lot of power.'],
+  },
+  goals: [
+    { text: 'Build 3 geothermal plants', get: () => count('geo'), target: 3,
+      who: 'eng', hint: 'This whole planet is made of lava. Put geothermal plants on the glowing lava vents. Three of them.' },
+    { text: 'Build a wizard hut', get: () => count('wizhut'), target: 1,
+      who: 'cmd', hint: 'Everything works on these nuggets: taps, zappers, knights and wizards. Build a wizard hut.' },
+    { text: 'Train 5 knights and police', get: () => knightCount() + copCount(), target: 5,
+      who: 'kip', hint: 'Five knights and police, please. Scared nuggets run fast, so we need guards all around the colony.' },
+    { text: 'House 16 colonists', get: () => S.pop, target: 16,
+      who: 'bot', hint: 'Let us make this a real home. Room for sixteen colonists, and keep them fed.' },
+    { text: 'Defeat 15 living chicken nuggets', get: () => S.nuggetsBeaten || 0, target: 15,
+      who: 'eng', hint: 'Fifteen Volcano, Lava Monster, Living Chicken Nuggets. Each one takes twelve hits. Once they get scared, they run twice as fast!' },
+  ],
+  intro: [['kip', 'A secret planet! My scanners found it just after we freed Earth. It is covered in volcanoes.'],
+    ['cmd', 'And something is climbing out of the lava. Something golden. And crunchy.'],
+    ['bot', 'Those are Volcano, Lava Monster, Living Chicken Nuggets. I am not making that up. That is their full name.']],
+  outro: [['cmd', 'The nuggets have calmed down, and the colony is safe. Well done, everyone.'], ['kip', 'One of them has decided to follow me around. I promise I will not dip it in anything.']],
+  brief: {
+    eyebrow: 'Secret level · After Earth', title: 'The Lava Planet',
+    body: ['You freed Earth, and a <b>secret planet</b> appeared on the scanners: a world of volcanoes and bubbling lava.',
+      'Its aliens are the <b>Volcano, Lava Monster, Living Chicken Nuggets</b>. They take <b>12 hits</b>, and <b>everything</b> can hurt them. Hurt one to half its health and it gets <b>scared</b> and runs <b>twice as fast</b>.'],
+    fact: '<b>Real lava:</b> fresh lava can be over 1,100 °C, hot enough to glow bright orange. As it cools down it turns dark red, then black.',
+  },
+  done: { title: 'The Lava Planet is safe!', body: 'A colony on a planet made of lava, guarded from the Volcano, Lava Monster, Living Chicken Nuggets.',
+    fact: '<b>Lava moon:</b> Jupiter’s moon Io has more than 400 active volcanoes. It is the most volcanic place in the solar system.' },
+});
+const LAVA = LEVELS.findIndex(L => L.lavaWorld);
 // the empty tile the arrow suggests for this step (kept until it gets built on)
 function tutTile(want) {
   let t = S.tiles[S.tutTile];
@@ -4363,6 +4417,7 @@ const ALIEN_INFO = {
   grower:   { name: 'Gobbler', hurt: 'Everything', does: 'Grows bigger and tougher every few seconds. Beat it while it is small.' },
   magpie:   { name: 'Magpie bug', hurt: 'Everything', does: 'Very fast, and steals lots of supplies.' },
   babydragon: { name: 'Baby dragon', hurt: 'Everything', does: 'Very rare and very fast. Nobody knows where it came from…' },
+  nugget:   { name: 'Volcano, Lava Monster, Living Chicken Nuggets', hurt: 'Everything', does: 'Crunchy, golden and full of lava. Hurt one to half its health and it gets scared and runs twice as fast. Someone has already taken a bite out of it.' },
 };
 const BOSS_INFO = {
   queen:       { name: 'The Critter Queen', hp: 90, where: 'Mars', hurt: 'Taps (best on her glowing crystal), zappers and drones', does: 'Climbs out of a crater and attacks the colony rocket.' },
@@ -4383,7 +4438,7 @@ const BOSS_INFO = {
   cousin:      { name: 'Queen Skyla', hp: 70, where: 'Planet Glorp', hurt: 'Taps, zappers and drones', does: 'Swoops from building to building, chewing them up.' },
 };
 const BOOK_ORDER = ['basic', 'armor', 'zippy', 'sneaky', 'brute', 'burrower', 'shell', 'shellbig', 'fivehead', 'lizard', 'blob', 'rhino', 'tree', 'rock', 'shadow', 'water', 'ice', 'spider', 'octo',
-  'splitter', 'splitling', 'ghost', 'healer', 'bubble', 'blinker', 'boomer', 'grower', 'magpie', 'babydragon'];
+  'splitter', 'splitling', 'ghost', 'healer', 'bubble', 'blinker', 'boomer', 'grower', 'magpie', 'nugget', 'babydragon'];
 const BOSS_FLAGS = [['queenDefeated', 'queen'], ['kingDefeated', 'king'], ['chiefDefeated', 'chief'], ['lizardKingDefeated', 'lizard'], ['robotDefeated', 'robot'], ['stormDefeated', 'storm'],
   ['elderDefeated', 'elder'], ['golemDefeated', 'golem'], ['shadowKingDefeated', 'shadow'], ['tideDefeated', 'tide'], ['iceGiantDefeated', 'icegiant'], ['spiderQueenDefeated', 'spiderqueen'], ['dragonDefeated', 'dragon']];
 // Buildings section: placing a building for the first time adds it. Each page says how many of it
@@ -4502,7 +4557,7 @@ let BOOK = store.get('mmb-book', null);
 // where each alien lives, worked out from the levels themselves
 function placeName(li) {
   const L = LEVELS[li];
-  if (L.mixup) return 'Random Mix-Up'; if (L.bonus) return 'Planet Glorp'; if (L.voidLevel) return 'The Unknown Planet'; if (L.under) return 'Under Mars'; if (L.earth) return 'Earth';
+  if (L.mixup) return 'Random Mix-Up'; if (L.lavaWorld) return 'The Lava Planet'; if (L.bonus) return 'Planet Glorp'; if (L.voidLevel) return 'The Unknown Planet'; if (L.under) return 'Under Mars'; if (L.earth) return 'Earth';
   const w = WORLDS[LEVEL_WORLD[li]];
   if (w) return w.body && BODY_NAME[w.body] ? BODY_NAME[w.body].replace(/^the /, 'The ') : w.name.split(':')[0];
   return 'Mars';
@@ -4678,7 +4733,7 @@ function bookDrawOn(cnv, entry, t) {
 const aAn = (name, cap) => { const w = name.toLowerCase(), art = /^[aeiou]/.test(w) ? 'an' : 'a'; return (cap ? art[0].toUpperCase() + art.slice(1) : art) + ' ' + w; };
 function showBook(tab = 'aliens') {
   ensureBook();
-  const aliens = BOOK_ORDER.filter(id => id !== 'babydragon' || BOOK.aliens[id]).map(id => ({ id, info: ALIEN_INFO[id], known: !!BOOK.aliens[id], n: BOOK.aliens[id] || 0, hp: KINDS[id].hp, hpText: KINDS[id].hpRange ? KINDS[id].hpRange.join('–') : KINDS[id].hp, where: id === 'babydragon' ? ['Anywhere, very rarely'] : alienPlaces(id) }));
+  const aliens = BOOK_ORDER.filter(id => (id !== 'babydragon' && (id !== 'nugget' || lavaOpen())) || BOOK.aliens[id]).map(id => ({ id, info: ALIEN_INFO[id], known: !!BOOK.aliens[id], n: BOOK.aliens[id] || 0, hp: KINDS[id].hp, hpText: KINDS[id].hpRange ? KINDS[id].hpRange.join('–') : KINDS[id].hp, where: id === 'babydragon' ? ['Anywhere, very rarely'] : alienPlaces(id) }));
   const combos = Object.entries(BOOK.combos).map(([key, v]) => {
     const [a, b] = v.parents, A = KINDS[a], Bk = KINDS[b];
     return { key, combo: true, parents: v.parents, known: true, n: v.n, info: { name: v.name, hurt: 'Taps always work, plus whatever hurts either parent', does: `${aAn(ALIEN_INFO[a].name, true)} and ${aAn(ALIEN_INFO[b].name)} mixed together, with both of their powers.` },
@@ -6331,6 +6386,7 @@ function showEarthFreed() {
     <p id="free-cap" style="min-height:3.2em">The Red Dragon is beaten…</p>
     <p class="fact">${L.done.fact}</p>
     <p class="small-note">Power cores won: <b>${MISSION.cores.length}</b> · Allies freed: <b>${MISSION.allies.length}</b> of 8</p>
+    <p style="color:#ffb03a"><b>🌋 A secret level has appeared:</b> The Lava Planet! Find it at the bottom of level select.</p>
     <div class="row"><button class="btn" id="free-stay">Keep playing on Earth</button><button class="btn alt" id="menu">Level select</button></div>`, true);
   const cnv = $('#free'), g = cnv.getContext('2d'), t0 = performance.now();
   const caps = [
@@ -6778,6 +6834,8 @@ const KINDS = {
   ghost:     { hp: 7, spd: 0.9, size: 1.3, steal: 1.2, phase: true, col: ['#eef0ff', '#dfe6ff'], name: 'phantoms' },     // vanishes now and then; nothing can hit it then
   healer:    { hp: 8, spd: 0.7, size: 1.3, steal: 1, healer: true, col: ['#7be06a', '#5fd38d'], name: 'medic bugs' },   // heals the aliens around it
   octo:      { hp: 30, spd: 1.7, size: 1.5, steal: 1.5, octo: true, smash: 9 }, // Earth's invaders: fast, dodgy, and they grow stronger
+  // the secret Lava Planet's living chicken nuggets: twelve hits, and once they are hurt to half they get scared and run twice as fast
+  nugget:    { hp: 12, spd: 0.8, size: 1.5, steal: 1.3, nugget: true },
   bubble:    { hp: 5, spd: 0.8, size: 1.3, steal: 1.2, shield: 3, fresh: true, col: ['#ff9fe8', '#ffb8f0'], name: 'bubble bugs' }, // a bubble soaks up the first 3 hits
   blinker:   { hp: 6, spd: 0.7, size: 1.3, steal: 1.2, blink: true, fresh: true, col: ['#c9a7ff', '#b79bff'], name: 'blinkers' },  // teleports to another building
   boomer:    { hp: 5, spd: 0.8, size: 1.3, steal: 0.8, boom: true, fresh: true, col: ['#ff6b4a', '#e0503a'], name: 'boom beetles' }, // blows up, switching buildings off
@@ -6786,6 +6844,7 @@ const KINDS = {
 };
 const KIND_LINES = {
   babydragon: ['kip', 'Wait, is that a baby dragon? It is so tiny! Quick, bonk it before it flies away!'],
+  nugget: ['kip', 'Here they come! Volcano, Lava Monster, Living Chicken Nuggets! They take twelve hits, and everything can hurt them. Hurt ones get scared and run really fast.'],
   armor: ['eng', 'Careful, that one has a shell. Armoured critters need two bonks.'],
   zippy: ['kip', 'Whoa, that critter is fast! It is a zippy one. Tap quickly!'],
   sneaky: ['kip', 'I can barely see that one. Sneaky critters are almost invisible until they get close to a building.'],
@@ -6816,7 +6875,7 @@ const KIND_LINES = {
 };
 // The secret baby dragon: about 1 alien in 275 (never in the tutorial, never twice in one level).
 // A player who has beaten all 28 kinds of alien in the Alien Book sees it more often: 1 in 150.
-const allAliensBeaten = () => { const b = BOOK || ensureBook(); return BOOK_ORDER.every(id => id === 'babydragon' || b.aliens[id]); };
+const allAliensBeaten = () => { const b = BOOK || ensureBook(); return BOOK_ORDER.every(id => id === 'babydragon' || id === 'nugget' || b.aliens[id]); };
 const babyChance = () => allAliensBeaten() ? 1 / 150 : 1 / 275;
 function pickKind() {
   if (!LEVELS[S.level].tutorial && !S.babyHere && Math.random() < babyChance()) { S.babyHere = 1; return 'babydragon'; }
@@ -6959,7 +7018,7 @@ function updateCritters(dt) {
     c.goo = !(c.fly > 0) && goo.some(t => Math.hypot(c.x - t.gx - 0.5, c.y - t.gy - 0.5) <= 2.2);
     if (c.webT > 0) c.webT -= dt;
     if (c.netT > 0 && c.state !== 'bonked') { c.netT -= dt; c.hit = Math.max(c.hit, 0); continue; }
-    const K = KINDS[c.kind || 'basic'], speed = base * K.spd * (c.goo || c.webT > 0 ? 0.5 : 1);
+    const K = KINDS[c.kind || 'basic'], speed = base * K.spd * (c.goo || c.webT > 0 ? 0.5 : 1) * (K.nugget && c.hp <= c.maxhp / 2 ? 2 : 1);
     const tgt = S.tiles[c.ti];
     if (!tgt) { c.gone = true; continue; }
     if (c.boing > 0) c.boing -= dt;
@@ -7431,6 +7490,7 @@ function bonk(c, zapped = false, dmg = 1, knight = false, src = '') {
     S.headsOff = (S.headsOff || 0) + n;
   }
   c.hp = (c.hp ?? 1) - dmg;
+  if (c.hp > 0 && KINDS[c.kind || 'basic'].nugget && c.hp <= c.maxhp / 2) say('kip', 'That nugget got scared! Look at its little face. Scared nuggets run twice as fast, so keep after it!', 'nugget-scared');
   if (c.hp > 0) {
     // still standing: knock it back a little toward its burrow
     c.hit = 0.35;
@@ -7462,6 +7522,9 @@ function bonk(c, zapped = false, dmg = 1, knight = false, src = '') {
     S.waterBeaten = (S.waterBeaten || 0) + 1; S.water += 5;
     say('kip', 'Splosh! The water alien turned into a big puddle. Free water for us!', 'water-down');
     S.crystals += 2;
+  } else if (KINDS[c.kind || 'basic'].nugget) {
+    S.nuggetsBeaten = (S.nuggetsBeaten || 0) + 1; S.crystals += 2;
+    say('kip', 'Crunch! The nugget rolled back into the lava to cool off. It will be fine. Just a bit extra crispy.', 'nugget-down');
   } else if (KINDS[c.kind || 'basic'].octo) {
     S.octosBeaten = (S.octosBeaten || 0) + 1; S.crystals += 3;
     say('kip', 'A black octopus is down! It squirted a cloud of ink and melted away.', 'octo-down');
@@ -7928,13 +7991,13 @@ function decorate(g, t) {
     case 'ore': {
       if (t.b === 'mine') { ell(g, -12, 3, 2, 1, '#7a5fd0'); break; }
       if (t.b) break;
-      const spots = [[-9, 1], [6, -4], [3, 5]];
+      const spots = [[-9, 1], [6, -4], [3, 5]], oc = (LEVELS[S.level].deco || {}).crys || ['#7a5fd0', '#b8a2ff'];
       spots.forEach(([x, y], i) => {
         if (i === 2 && v < 0.4) return;
         const h = 6 + ((v * 10 + i * 3) % 4);
         ell(g, x, y + 1, 4, 1.8, 'rgba(60,20,60,0.25)');
-        g.fillStyle = '#7a5fd0'; poly(g, [[x - 3, y], [x - 3, y - h], [x, y - h - 4], [x + 3, y - h], [x + 3, y]]);
-        g.fillStyle = '#b8a2ff'; poly(g, [[x - 3, y], [x - 3, y - h], [x, y - h - 4], [x, y + 1]]);
+        g.fillStyle = oc[0]; poly(g, [[x - 3, y], [x - 3, y - h], [x, y - h - 4], [x + 3, y - h], [x + 3, y]]);
+        g.fillStyle = oc[1]; poly(g, [[x - 3, y], [x - 3, y - h], [x, y - h - 4], [x, y + 1]]);
         g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(x - 2, y - h + 1, 0.9, h * 0.5);
       });
       break;
@@ -9171,6 +9234,64 @@ function drawOcto(g, c, k, walking) {
   ell(g, 1.5, -10, 1.9, 1.5, glow); ell(g, 4.6, -10.4, 1.6, 1.3, glow);
   ell(g, 1.8, -10, 0.7, 0.7, '#ffffff'); ell(g, 4.8, -10.4, 0.6, 0.6, '#ffffff');
 }
+// The Lava Planet's living chicken nuggets: a lumpy golden nugget with a bite out of it, glowing
+// lava cracks and flame hair. Angry eyebrows while it is healthy; hurt to half, it looks scared.
+const NUG_BODY = Array.from({ length: 18 }, (_, i) => { const a = i / 18 * Math.PI * 2, b = 1 + 0.07 * Math.sin(a * 5 + 1) + 0.04 * Math.sin(a * 9); return [Math.cos(a) * 9 * b, -10 + Math.sin(a) * 8.4 * b]; });
+function drawNugget(g, c, k, walking) {
+  const scared = c.hp <= c.maxhp / 2 && !c.book;
+  if (c.state !== 'bonked' && !c.book && c.hp < c.maxhp) {
+    const w = 24 * k;
+    g.fillStyle = 'rgba(20,14,43,0.85)'; g.fillRect(-w / 2, -32 * k, w, 4);
+    g.fillStyle = scared ? '#ff9b3d' : '#ffd166'; g.fillRect(-w / 2 + 1, -32 * k + 1, (w - 2) * clamp(c.hp / c.maxhp, 0, 1), 2);
+  }
+  if (c.hit > 0 || (scared && walking)) g.translate((Math.random() - 0.5) * (c.hit > 0 ? 2 : 0.8), 0);
+  g.scale(k * c.face, k);
+  if (c.state === 'bonked') g.scale(1.15, 0.6 + 0.4 * clamp(1 - c.t, 0, 1));
+  const step = walking ? Math.sin(c.t * (scared ? 22 : 13) + c.seed) : 0, flick = Math.sin(RT * 14 + c.seed * 5);
+  // stubby legs
+  for (const s of [-1, 1]) ell(g, s * 3.6 + step * s * 0.9, -1.4, 1.9, 2.4, '#c8782a');
+  // flame hair (drawn first, so the nugget sits in front of it)
+  for (const [x, h, w] of [[-4, 6.5, 2.2], [-1.2, 9, 2.6], [1.8, 10 + flick, 2.8], [4.6, 7.5, 2.3]]) {
+    const y = -17.4;
+    g.fillStyle = '#ff5a1a'; poly(g, [[x - w, y + 1.5], [x, y - h], [x + w, y + 1.5]]);
+    g.fillStyle = '#ffb03a'; poly(g, [[x - w * 0.55, y + 1.5], [x, y - h * 0.62], [x + w * 0.55, y + 1.5]]);
+    g.fillStyle = '#ffe27a'; poly(g, [[x - w * 0.25, y + 1.5], [x, y - h * 0.3], [x + w * 0.25, y + 1.5]]);
+  }
+  // arms: waving when angry, flapping when scared
+  g.strokeStyle = '#c8782a'; g.lineCap = 'round'; g.lineWidth = 1.9;
+  const wave = Math.sin(c.t * (scared ? 18 : 6) + c.seed) * (scared ? 2.4 : 1.2);
+  g.beginPath(); g.moveTo(-8, -9); g.quadraticCurveTo(-11.5, -11, -12 + wave * 0.3, -15 - wave); g.stroke();
+  g.beginPath(); g.moveTo(8, -9); g.quadraticCurveTo(11.5, scared ? -11 : -7, 12 - wave * 0.3, scared ? -15 + wave : -4); g.stroke();
+  // the nugget, with a bite taken out of its top right corner
+  g.save();
+  g.beginPath(); g.rect(-20, -30, 40, 34); g.moveTo(12, -15); g.arc(8.4, -15, 3.6, 0, Math.PI * 2, true); g.clip('evenodd');
+  g.beginPath(); NUG_BODY.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath();
+  g.fillStyle = c.hit > 0 ? '#ffffff' : '#e0a040'; g.fill();
+  g.strokeStyle = '#8a4a1a'; g.lineWidth = 0.7; g.stroke();
+  g.save(); g.clip();
+  ell(g, -2.5, -13.5, 5.5, 4.2, 'rgba(255,220,140,0.45)');
+  for (let i = 0; i < 9; i++) ell(g, Math.cos(i * 2.4) * (2 + i * 0.75), -10 + Math.sin(i * 2.4) * (2 + i * 0.6), 0.6, 0.4, 'rgba(150,80,30,0.45)');
+  ell(g, 8.4, -15, 4.6, 4.6, '#f6e2b8'); // the white chicken inside the bite
+  const glow = 0.65 + 0.35 * Math.sin(RT * 4 + c.seed);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const [w, col] of [[1.4, `rgba(255,90,20,${0.5 * glow})`], [0.6, `rgba(255,236,150,${glow})`]]) {
+    g.lineWidth = w; g.strokeStyle = col;
+    g.beginPath(); g.moveTo(-8, -12); g.lineTo(-6, -10.5); g.lineTo(-6.8, -8); g.lineTo(-4.6, -6); g.stroke();
+    g.beginPath(); g.moveTo(5, -8); g.lineTo(6.6, -6.5); g.lineTo(5.6, -4.4); g.stroke();
+  }
+  g.restore(); g.restore();
+  // the face
+  const eyeR = scared ? 2.4 : 2.1;
+  for (const ex of [-2.4, 2.6]) { ell(g, ex, -12, eyeR, eyeR * 1.12, '#ffffff'); ell(g, ex + 0.5, -11.8, scared ? 0.6 : 1.1, scared ? 0.65 : 1.2, scared ? '#2a0e10' : '#ff7a1a'); if (!scared) ell(g, ex + 0.6, -11.7, 0.5, 0.55, '#2a0e10'); }
+  g.strokeStyle = '#5a2a10'; g.lineWidth = 0.8;
+  if (scared) { g.beginPath(); g.moveTo(-4.6, -14.4); g.lineTo(-1.2, -15.6); g.stroke(); g.beginPath(); g.moveTo(4.8, -14.4); g.lineTo(1.4, -15.6); g.stroke(); }
+  else { g.beginPath(); g.moveTo(-4.6, -15.4); g.lineTo(-1.2, -14.2); g.stroke(); g.beginPath(); g.moveTo(4.8, -15.4); g.lineTo(1.4, -14.2); g.stroke(); }
+  if (scared) { ell(g, 0.2, -6.6, 1.7, 1.5, '#5a1010'); ell(g, 0.2, -6, 0.9, 0.5, '#ff6a1a'); ell(g, -5.6, -14, 0.6, 0.9, '#9fe0ff'); }
+  else {
+    g.fillStyle = '#5a1010'; g.beginPath(); g.moveTo(-3.6, -7.6); g.quadraticCurveTo(0.2, -3.6, 3.8, -7.6); g.closePath(); g.fill();
+    g.fillStyle = '#fff8e6'; for (let i = 0; i < 4; i++) { const x = -3 + i * 1.7; g.beginPath(); g.moveTo(x, -7.5); g.lineTo(x + 1.2, -7.5); g.lineTo(x + 0.6, -6.5); g.fill(); }
+  }
+}
 // Random Mix-Up's brand-new aliens
 function drawNewAlien(g, c, k, walking, K) {
   if (c.state !== 'bonked' && c.hp < c.maxhp) {
@@ -9817,6 +9938,7 @@ function drawCritterBody(g, c) {
   ell(g, 0, 1, 7 * k, 2.6 * k, 'rgba(70,16,24,0.25)');
   if (K.baby) { drawBabyDragon(g, c, k); g.restore(); return; }
   if (K.octo) { drawOcto(g, c, k, walking); g.restore(); return; }
+  if (K.nugget) { drawNugget(g, c, k, walking); g.restore(); return; }
   if (K.splits || c.kind === 'splitling' || K.phase || K.healer || K.fresh) { drawNewAlien(g, c, k * (1 + (c.grown || 0) * 0.22), walking, K); g.restore(); return; }
   if (K.spider) { drawSpider(g, c, p, k, alpha, walking); return; }
   if (K.icy) { drawIce(g, c, p, k, alpha, walking); return; }
@@ -9889,7 +10011,7 @@ function santaHat(g, x, y, s, tilt = 0.25) {
 const HAT = {
   basic: [0.5, -12.5, 0.62], armor: [0, -14.5, 0.62], zippy: [0.5, -12.5, 0.6], sneaky: [0.5, -12.5, 0.6], brute: [0.5, -12.5, 0.62], burrower: [0, -14.5, 0.6],
   babydragon: [9, -24.5, 0.42, 0.2], shell: [0, -14.5, 0.55, 0.1], shellbig: [0, -16, 0.55, 0.1], lizard: [4, -77, 0.95, 0.15, 0.25], blob: [0, -13, 0.7], rhino: [10, -14, 0.45], tree: [0, -38, 0.6],
-  rock: [0, -17, 0.6], shadow: [0, -16, 0.6], water: [0, -18, 0.6], ice: [0, -24, 0.6], spider: [4, -13, 0.5], octo: [0, -20, 0.7],
+  rock: [0, -17, 0.6], shadow: [0, -16, 0.6], water: [0, -18, 0.6], ice: [0, -24, 0.6], spider: [4, -13, 0.5], octo: [0, -20, 0.7], nugget: [0, -22, 0.7],
   splitter: [0, -14, 0.6], splitling: [0, -9, 0.4], ghost: [0, -16, 0.6], healer: [0, -14, 0.6], bubble: [0, -14, 0.6], blinker: [0, -14, 0.6], boomer: [0, -14, 0.6], grower: [0, -14, 0.6], magpie: [0, -14, 0.6],
 };
 function drawCritter(g, c) {
@@ -10077,7 +10199,7 @@ function cloudShape(g, x, y, s, col) {
   ell(g, x + 24 * s, y - 4 * s, 14 * s, 10 * s, col);
 }
 function drawClouds(g) {
-  if (['cave', 'rings', 'void'].includes(LEVELS[S.level].sky)) return; // no clouds underground, out in space or by the black hole
+  if (['cave', 'rings', 'void', 'lava'].includes(LEVELS[S.level].sky)) return; // no clouds underground, out in space, by the black hole or on the Lava Planet
   const a = clamp((S.planet.press - 3) / 9, 0, 1) * 0.85;
   if (a <= 0.01) return;
   for (const c of clouds) {
@@ -10364,6 +10486,24 @@ function drawBG(g, W, H) {
     gl.addColorStop(0, 'rgba(255,236,180,0.6)'); gl.addColorStop(1, 'rgba(255,200,120,0)');
     g.fillStyle = gl; g.fillRect(x - sr * 3, y - sr * 3, sr * 6, sr * 6);
     ell(g, x, y, sr, sr, '#fff6dc'); ell(g, x, y, sr * 0.8, sr * 0.8, '#ffffff');
+    return;
+  }
+  if (sk === 'lava') { // a smoky red sky, lit from below by volcanoes far away
+    const hz = g.createLinearGradient(0, 0, 0, H);
+    hz.addColorStop(0, '#24102c'); hz.addColorStop(0.55, '#6a2236'); hz.addColorStop(1, '#d0582e');
+    g.fillStyle = hz; g.fillRect(0, 0, W, H);
+    for (const st of stars.slice(0, 40)) ell(g, st.x * W, st.y * H * 0.4, st.z * 0.7, st.z * 0.7, `rgba(255,220,200,${st.a * 0.45})`);
+    for (const [vx, vw, vh, ph] of [[0.12, 0.16, 0.2, 0], [0.82, 0.2, 0.26, 2], [0.5, 0.12, 0.14, 4]]) {
+      const x = W * vx, w = W * vw, h = H * vh, base = H * 0.62, top = base - h;
+      g.fillStyle = 'rgba(40,14,22,0.85)'; g.beginPath(); g.moveTo(x - w / 2, base); g.lineTo(x - w * 0.12, top); g.lineTo(x + w * 0.12, top); g.lineTo(x + w / 2, base); g.closePath(); g.fill();
+      const gl = g.createRadialGradient(x, top, 2, x, top, w * 0.4); gl.addColorStop(0, 'rgba(255,170,60,0.75)'); gl.addColorStop(1, 'rgba(255,90,30,0)');
+      g.fillStyle = gl; g.fillRect(x - w * 0.4, top - w * 0.4, w * 0.8, w * 0.8);
+      for (let i = 0; i < 4; i++) { // lava blobs flying up and falling back
+        const tt = (RT * 0.5 + ph + i * 0.27) % 1, dx = (i - 1.5) * w * 0.12 * tt * 3, dy = -Math.sin(tt * Math.PI) * h * 0.6;
+        ell(g, x + dx, top + dy, 3, 3, '#ff8a2a'); ell(g, x + dx - 0.8, top + dy - 0.8, 1.2, 1.2, '#ffd166');
+      }
+      for (let i = 0; i < 3; i++) ell(g, x + Math.sin(RT * 0.3 + i + ph) * 10, top - 20 - i * 22 - (RT * 8 % 22), 16 + i * 8, 10 + i * 5, `rgba(50,24,34,${0.45 - i * 0.12})`);
+    }
     return;
   }
   if (sk === 'venus') { // thick yellow haze: no stars, a dim smudge of sun
@@ -10805,6 +10945,7 @@ ${missionKnown() ? (earthOpen() ? `      <button class="lvl earth" data-l="${EAR
       <button class="lvl earth locked" disabled><span class="n">42</span><span><b>Earth: The Flooded City</b><small>🔒 Finish Pluto first to unlock.</small></span><span class="go">Locked</span></button>
       <button class="lvl earth locked" disabled><span class="n">43</span><span><b>Earth: The Last Stand</b><small>🔒 Finish Pluto first to unlock.</small></span><span class="go">Locked</span></button>
       <button class="lvl earth2 locked" disabled><span class="n">44</span><span><b>Earth: The Red Dragon</b><small>🔒 Finish Pluto first to unlock.</small></span><span class="go">Locked</span></button>`) : ''}
+${lavaOpen() ? `      <button class="lvl lava" data-l="${LAVA}"><span class="n">45</span><span><b>🌋 Secret: The Lava Planet</b><small>Volcanoes, lava and the Volcano, Lava Monster, Living Chicken Nuggets.</small></span><span class="go">Play</span></button>` : ''}
     </div>`);
   $('#modal .levels').insertAdjacentHTML('beforeend', `<button class="lvl mix" data-l="${MIX}"><span class="n">🎲</span><span><b>Bonus: Random Mix-Up</b><small>A brand new random level every time: any world, any aliens, any boss.</small></span><span class="go">Play</span></button>`);
   if (store.get('mmb-glorp', false)) $('#modal .levels').insertAdjacentHTML('beforeend', `<button class="lvl bonus" data-l="${GLORP}"><span class="n">★</span><span><b>Planet Glorp</b><small>Bonus: Zorp’s home planet and the Glorp Festival.</small></span><span class="go">Visit</span></button>`);
@@ -10912,6 +11053,19 @@ function showMixDone() {
   $('#stay').addEventListener('click', closeModal);
   $('#menu').addEventListener('click', showTitle);
 }
+function showLavaDone() {
+  const L = LEVELS[S.level], d = L.done;
+  sfx('win');
+  for (const [w, txt] of L.outro) say(w, txt, null, true);
+  openModal(`
+    <span class="eyebrow" style="color:var(--leaf)">Secret level complete · ${Math.floor(S.time / 10) + 1} sols</span>
+    <h2>${d.title}</h2>
+    <p>${d.body}</p>
+    <p class="fact">${d.fact}</p>
+    <div class="row"><button class="btn" id="stay">Keep playing here</button><button class="btn alt" id="menu">Level select</button></div>`);
+  $('#stay').addEventListener('click', closeModal);
+  $('#menu').addEventListener('click', showTitle);
+}
 function showVoidDone() {
   const L = LEVELS[S.level], d = L.done;
   sfx('win');
@@ -10945,6 +11099,7 @@ function showComplete() {
   if (LEVELS[S.level].voidLevel) return showVoidDone();
   if (LEVELS[S.level].mixup) return showMixDone();
   if (LEVELS[S.level].finale) return showEarthFreed();
+  if (LEVELS[S.level].lavaWorld) return showLavaDone();
   if (LEVELS[S.level].tutorial) return showTutorialDone();
   const L = LEVELS[S.level], d = L.donePaths ? L.donePaths[S.winPath || 0] : L.done;
   if (L.paths && S.winPath === 0) return showArrival((S.rocket && S.rocket.dest) || 'phobos');
@@ -11058,7 +11213,7 @@ function assignVoices() {
 }
 
 // Every scripted line is pre-recorded with a neural voice (tools/make_voices.py writes audio/voice/<key>.mp3).
-const VOICE_CLIPS = new Set(/*VOICE_CLIPS*/'001b7ab6 0058240c 00992d65 009f4701 00bb6209 00d17e67 00d644cf 00dabfb6 00f174a9 011c8098 0191842a 01b054cc 021a7c1b 0250fa1b 02610b12 02610d9c 02a1c81f 02a8f282 02fa19d3 030a7f96 038f52f1 03ca4b72 04274c70 043eaa72 04dd6e85 052e0102 05498a7d 05eb28cb 06075329 0625abf9 064185af 06602666 068a1274 06a2ace1 06b8a8b7 06c63dbf 06dcce1b 06e150f9 06e3e69e 071f47c3 072a6353 0732c7bd 07e9d382 07f18a09 081fadbc 082ae736 085b1570 08645ff8 09033633 095e8697 09f4efea 0a01a313 0a273192 0a3b6308 0a3e2be9 0a92380d 0a938044 0ac23f1b 0aed9b59 0b1c87ac 0b3398d9 0ba7f09d 0bb14d14 0bcda11f 0c05b8dd 0c33d6e1 0c594a15 0c5cf89e 0c82820d 0c9c1e77 0d0cda38 0d5b7cb1 0d9b5e6f 0da086cf 0dfbab82 0ef97e84 0f5e67f5 0f9d9a55 0fc77d48 0fd54492 0fd5b47b 104bb7ba 1075e5a4 108c93be 1097c905 10a76668 10e5be86 11400aaa 11479d99 11f40e2c 12e3043e 12eb0373 1329ea55 1331cada 133c13a6 13713eb9 13adf42b 13c7f07c 13dd5ef6 13e2d8ff 143d51b6 14443303 148e9d2e 14df85c0 14e62512 1515b2c3 153b4a48 158473ac 158ff1cc 15d616f2 15e651b8 160d88cc 169436b0 16aed961 16e5dfc6 172f0e97 174aad1a 17b76b15 17c35d32 182a5a90 18465b88 18620260 1898b7ff 18c32dc3 18d94617 190f8874 191a66d4 199300de 19a57fd4 19b12353 19bcfabb 19ce90f8 19d57ccf 19dd2af4 19f04f62 19fd1dae 1a73deff 1abfe6b0 1aebaf1f 1b572f3a 1bb58cc5 1bc946da 1bca980b 1bd330d0 1be26710 1c2a8284 1d2363f8 1e261bbc 1e3bc430 1e8d27c9 1e97249a 1ea5ac72 1ec6befa 1f40a8ac 1f68eadf 1f6bc700 1f6dbb97 2019a31a 20262f09 2078c341 212448d4 2174fd19 2212d13e 22432c2a 224bb053 22586686 22b95332 22c96318 22dc1977 22dfe065 231440de 231d8460 2341f3c5 235e1bd1 235ed52f 238a33d7 23c80e45 23ed68d8 242204ab 243b00c3 24514fab 245d9643 25393e9f 256cca42 258c0b73 25ba9aba 25cd6623 25e31980 260be19d 262c9f53 2631b903 2635205e 2636caf8 2638cdf0 26434b54 269d6a0a 26e7cbc5 270a58b3 2750a067 278c00d9 2837bb0c 290b0f40 291999c7 293c4750 29cba8da 2a38d28d 2aa2610b 2ac018ed 2ac797ae 2b0056e6 2b71b694 2b732c7f 2b8059e0 2c0684b8 2c0f94f0 2c8f8b73 2ccc105c 2cd98069 2d12a696 2d12c925 2d167df6 2d4236e0 2d875e56 2df75f43 2e30c278 2e3feb97 2e5c16db 2f8a9231 2f8ab1a6 30442443 3075d65f 30a99f14 30acefdd 30c88a70 30cb6362 30dc372b 317b5667 31c4bef1 31d22739 320b0f7a 3212792b 325707a5 325c2975 32e68b8d 330d177f 3337bc9a 334078da 334358e9 3466711a 34771892 347f2275 34975786 349e917d 34b3668a 34d349b4 34de7d77 34f107c0 3508a435 351fbd71 353c8fab 35438afe 35a97171 3623e560 3626bfee 3654501f 365f8af1 36977c46 36d6cdfc 36e9e12e 36f30872 36f7cfab 3729f259 37845349 37c5f42b 37fa92e9 382c6884 3836a2d0 385079cb 3880c0e7 38ab3d83 38c29758 38f2ba2d 38fcc81d 39092a13 393eb8bd 39a98cd8 39ac3311 39fbcbbc 3a049a30 3a1b1737 3a227cef 3a2a3dd2 3a626771 3a6e835f 3a78d6b5 3ac5b40e 3ad46690 3b49c630 3c027697 3c512846 3c689fbd 3ca2a321 3cb15341 3cc630ac 3cee32ac 3d00fcfa 3d029e83 3d097221 3d0f9bb3 3d245ec0 3d41d11d 3d64e1d8 3d69b063 3d981c71 3d9f7dba 3db0af83 3dcd9e8c 3e288819 3e522223 3e783921 3f1873e2 3f970f04 3faa6fa4 3fbe297f 3ff96ab1 400a3a07 40239366 409fc0d7 40a8711f 40c7849e 40e91fdc 40ec22c0 42075b71 42166813 426ed3db 4280a778 429c3774 42bbdd55 4320630f 43461594 434b1085 4380759e 43ccc37b 44700db2 4471988e 448f9053 44a1de24 44b9eb2a 4534d2ed 45636b57 4587e8fc 45b30120 45c259fe 45c4c0d5 45d7c169 4615137e 46168059 463d12bf 465ae406 465dc590 467c1a03 468c1dc2 4696df20 46ae4ea6 46daebf2 4761fedd 47a01830 47f34f3d 480dc0f6 4840dbbd 488637dd 48b2ba7a 48d3b6ef 48f59d1c 491b0201 492a5a38 49e42d70 49e81f41 4a840114 4a98f022 4aa7489d 4af64ac2 4b62a538 4b6b2f6d 4b983c1d 4b9890ea 4bbf5662 4c3256ca 4c97350c 4cb2e8af 4cb74cda 4d378904 4daf56e3 4e575524 4e60f300 4ecb63fb 4faedbe9 4fc617c5 50116eea 50215999 502882ca 5033e388 505d2181 508a5570 50900281 5095fe75 50ab7adc 51218f66 518c71ea 5199f095 51a5c1d2 51aaff27 51c8c83d 52170bf3 521fd829 5258e219 528a8bcd 528abda2 528f735f 52b94595 5311d391 531550fe 53481673 5365dbc8 53789086 53b338b0 53e9d19c 5472dd4d 54738ed0 5477ba0c 550bd446 5540022a 555236a1 5598b671 55a248b0 56339282 563fc364 5641cbc8 56502331 5681770d 56932f6a 569f6ce7 56eebfbb 570313a4 57156cc3 5742211c 5744a1df 57822802 5804eb16 581a7c01 58a66ef9 58c19200 58f21390 58fc90dd 593f1e7a 59461109 59d6a190 59e35af8 59f3d102 5a0049d9 5a65acdd 5a79b588 5a7be0e7 5a8f7ec7 5a9acd83 5ac28b38 5b11f8b8 5b29e746 5b4e7f34 5b605ff5 5b6c32b5 5b8d10cb 5b94a851 5b9890cc 5bb38e7c 5bd15a39 5bf08dd4 5c3c23c1 5c486613 5c95cb91 5cc87cd6 5cfc89b4 5d0db244 5d255f48 5d375a65 5d4b89eb 5d5c0d57 5da606fb 5da65827 5ddbade0 5df8d089 5e2ae372 5e2c6680 5e5c043a 5e7aea23 5ed638c9 5f1cf634 5f4de577 5f789523 5f9b26c3 5faf64ee 5fb8d9d7 5fcb5567 5fec72b2 5ff04c80 600544c7 60144cc1 602279ef 6046cfa9 608cf92e 60b858de 60cd53e0 60e25ebf 60fc803b 610f7b2d 611c5aca 614d1e53 6177d955 61907eff 61c004ff 61df2e03 628f06bc 62cbbd6e 62ea7eee 62ff802a 63407f03 63b15a97 63bed161 63c78b92 6415c071 644f3086 6463b826 6496f543 64cb995b 64e04f7f 64ec0701 6527de87 6540e489 654f86d3 6556dbce 65698d37 657cd9d8 65876fef 6592bfb1 65b781d1 6658417e 665bf203 666c2836 666fe626 668270b6 66a5fbaf 66c95ee9 66d5da93 66df857e 671f5d5f 6735619a 67bc9c3a 67be6d51 67d90521 686dc348 6884fd9c 68c0862a 68ecfd5d 6915055d 6918ef7c 692ba820 69409f62 69605eb6 69910a99 69a1d5c5 69e3494a 69e49634 69eba331 6a187c31 6a2cbee6 6a376a68 6a63922f 6a986bf5 6ad137a8 6b4736a6 6b8709b4 6bd41cbc 6c30f428 6cec85ae 6d03b059 6d2b5a7b 6d2fbf10 6d4a394e 6d521243 6d793f09 6d8933a2 6d8a77e3 6d9409f5 6dbb267c 6e02103b 6f04a02b 6f4aacd7 6f649d50 6f723cdd 6f733557 6f8a37f9 6f9d6822 6faf3e04 6fd1527e 70319bb5 70349e35 70889a7f 7090a6f6 70ef6118 710cc6be 71219925 71878520 71c2f517 71c4976c 7208a517 7301527c 7344795b 738b1eca 73a800c4 73a92909 73ed37e3 73fb801d 742b0766 74470192 748d3907 74b7691f 74cd7519 74ffa1fb 750f794b 757394d3 75790582 760a097c 761171c5 761f4d2b 7636773e 764f044f 7664ba28 767ef75c 76858307 769a0fc9 77454f28 7745b777 776c07c6 7788a317 7794c923 779d4a70 77a911a5 78264157 7837b257 785c9c14 789ebf12 78b18da1 78b281a4 793bba59 79524ea0 79ad7ccc 79fe0b9e 7a3c5add 7a3ca3b3 7a3e6261 7a4aa7db 7ace35c2 7b30d29e 7b4aa8fa 7b4f0e3f 7b8fe686 7ba49dc9 7cc4e0a9 7cc90c76 7cd99413 7d6850ec 7dbb54c6 7de59d3b 7dfc2c27 7e3d0006 7e465ba3 7f3dbe71 7f3e0f47 7f526f05 7f899244 805ea53e 806aa390 8094c667 810007fb 81781e3e 819d4d95 819d9083 82448b61 82961ece 82c27015 82f3b78d 833fe2a5 8364b030 8382ef77 838f0024 8393b8df 83d7899b 83ff31b7 8407c711 84989456 84f4760a 85078d30 8517b105 856d34f6 8588aa9e 859101f7 85c90490 862ce317 8636e9cd 8638490b 8657f8c2 86587ccf 869b1cec 874d27a3 87636f3e 8772983a 87814dbc 8796f0db 883ccef6 884dfba3 886df8bb 88755faf 88922e7d 88d46cc2 88e66a24 89002816 890ff6e7 8910fd0b 893c6180 89433fbb 896dfa6a 89d13c55 89e9c091 8a286a1d 8a709730 8a77aa56 8a787fd6 8a9c604c 8ad95f98 8af7e74d 8b05cc8e 8b8bdc7a 8b94a7fe 8c1dfc46 8c3b6370 8c4d86a4 8c65f76d 8c90c165 8ca1d89d 8cb8f1f1 8d2c2a3e 8d3951b1 8d92f6c0 8d962b86 8de4b162 8e2fcde9 8e6af2c4 8e708bce 8efcd034 8f7adffb 8f98ee63 9005a0e9 9007db86 909d18ac 90ed4e67 9107f0cc 911a18a9 915a566f 916e3e57 91a4f8e6 91c08f68 91e43e61 92562698 929a1361 92b818df 933ae15c 9344e33e 93a8e8f2 93e93df3 9439fdfb 943c33d7 9469484c 946f5125 948e6bca 94ad3bd3 9530f060 95410ed1 9597d21e 9599dd43 963f2c7e 965c2374 966dd059 967a76e4 967fe7e2 96b624cf 972b45ed 972b9bba 9737c37d 973deef8 97dacf1c 97df0889 97fee95b 98491001 98592ff6 98ba9268 98bf4815 98df24cc 990c2852 99187467 992e0b59 9963b74b 998ca151 99ace02c 99aee01f 99d674bb 9a0a3779 9a17dfe6 9a211927 9a22a375 9a359d9f 9a47f6a4 9a730ed7 9ad8d525 9b028ef8 9b054f94 9b4f1ee4 9b5118a1 9b646edd 9b81ca2a 9bad23e5 9c31c06a 9c5eeff9 9ca57709 9caf9f2c 9cb181d2 9cdc007a 9d0d9f27 9d22f9c4 9d262032 9d3dc32f 9d3e3e58 9d5540f6 9d6ce3f9 9d7a1137 9db0cc12 9dc4c374 9dc7a0e8 9e14341c 9e43da12 9e563fed 9eb200b5 9ebbd8fd 9efc45ad 9fe1a062 9ff266a9 a06d9708 a07e771b a0fceeca a1737ded a1748250 a1f9a4f8 a2413960 a260a4f5 a3308c35 a3a26592 a3e40589 a3e48c35 a403ebc2 a40669dc a42066c4 a43b4a27 a4c4fea4 a52e8425 a561d271 a5acc6dc a5c496d1 a5d721bc a6777e8e a692a1b5 a698e1a4 a6b9d9dd a71010c0 a72fb8b8 a7c3604f a7e99e36 a8678a34 a8e7a2ee a93548ba a93818ae a967cfab a9998778 a9c26c4c aa88eede aa916e99 ab057a47 ab13bb98 ab22f3d4 ab7f12b1 ab821971 abbdb235 abc24b6e ac2ec8d5 ac519962 ac5e0d8b acd7fd9e acfa49dc ad207632 ad30e757 ad47eb64 ad5052db ad70ea5b add4d7ce ae011302 ae1c65a0 ae60c912 ae847e6a aea4038c aec5c475 aed10dbb aef7f263 af0e380d af308bdb af366807 af87f81f afbd76a6 afebc14f b0076331 b014fba3 b03c0124 b0d32200 b114a3e3 b17bbfff b1b0ace0 b2382db9 b2968a4e b2b9eac6 b2c2b064 b2caa0a2 b2fbd96f b3097704 b37e7352 b3a89cec b3c3bafc b3e2b2c7 b4185752 b45ba542 b479563f b4add1bb b4b82095 b4b9f647 b4f2e8e0 b5560844 b583a480 b5df5df4 b5ef7b7f b5f48782 b610c34c b62d4104 b6750665 b6885fe4 b6a1a824 b6bbbfee b6e9c3d4 b7025808 b762f60b b7bacc46 b814c5dd b864510d b8a67fac b8db967a b8f1f2bb b8fc4c8d b8fe7bcd b9472832 b94b18cf b956ba1f b9a8df50 b9da402b b9e48688 b9fc496b ba79acbf ba7ae515 bb208cad bb2dc0c7 bb31fd36 bb5e0450 bbaad895 bbb8d745 bbcd0695 bc0f49e0 bc5dc0ab bc664788 bc82a27a bcb9b065 bd2a40d2 bd33d8f4 bd88f2d5 bd99fe14 be3c90f0 be5f9396 be680d9f be980d13 bf202cf8 bf34404a bf5a8b95 bfca9f65 bff1be7e c007124e c08db08b c0aaecdc c124f512 c1d23551 c2056159 c23bfc92 c2546201 c293bbd8 c2a1c16c c325df07 c34f5141 c35a2b22 c3937178 c417db0c c46528db c4677edd c47abf72 c4c50ccc c4fc5507 c5355b2d c5781fe1 c57eab6c c581ac9c c587d92c c5addc9a c5dd1752 c5eaa696 c5f9fe2d c6467c60 c672ecc1 c6c6a77b c6ec9b22 c6fd79ee c717a9ad c7247dfe c7310a3a c7bf8338 c8af3800 c8d8e3d9 c8db89a1 c904af31 c9251091 c97a1d64 c9a1c3c4 c9a9b21a c9c4682a c9cd4dbb c9ed73b9 ca099504 caae48de cae99177 cafbed2b cb28cba4 cbc9e725 cbcb2f61 cbd82633 cbddf393 cbde5b59 cc18412d cc1c71d1 cc8e851e cd0147b3 cd1b07e3 cd703a97 cda0278e ce3fae76 cebb6a16 cedb1184 cf785847 cf857d0b cfb0eb64 cfba6b3a d00d15a9 d0764a7a d0d50703 d10f3826 d1568f77 d1a244a4 d1f74b36 d28d8cbe d3127e1c d35995cf d3cf6a98 d51ece78 d52f8f3b d5916c25 d5d49ebb d5e98a5e d5f9e141 d6438f40 d658011b d6695bb9 d66b103a d6c68669 d6fa4a0c d717036b d7e534f1 d805324d d8352bff d8551ff8 d87b48be d885e156 d8ddc3df d8fec047 d94d2885 d956d672 d983031a d9855bb5 d9bcb77d d9d6d46b d9e72f66 da05665d da32e608 da56bced da768766 da96dd04 dae95449 db095896 db9e7873 dbe38e0d dbe79418 dc0a4016 dc340f00 dc409a86 dc6c9907 dc94a688 dca4534b dcd32c4b dcd84adb dd7ea9a4 dd94a8f2 ddea2bfe de029411 de2037cd de46524c dedf727c df172315 df3f6729 df4f235d df5574a9 df6c4f2a df8f98d7 dfbe7e1b dfee1638 e005dae5 e00826a8 e0269f86 e03b165f e08912be e0e1dca5 e1201462 e12c7f82 e1b7c297 e1f65969 e233cd11 e262888f e2a2fffd e2e7889c e309c25d e30fbc43 e3526ffc e3669c61 e38ee839 e39fd024 e4831d1f e4915b04 e49423b0 e495bdfc e4acaf8a e4fb12b8 e5392f66 e5fc57c1 e607c25b e627a7aa e63673a9 e6389f23 e6477192 e68ab45f e68aec3f e6a7a5c5 e6ac5e56 e7264fe6 e7465fc8 e77d6a46 e7f5c545 e87c001f e8dc2b4c e8f796a7 e8fc609e e93f035b e968d24b e9c0546b e9d2abdc e9deed77 ea244657 ea28b442 ea492de8 ea597c73 ea83d793 eabc44fe eaf2ded4 eb04ac21 eb1ad02d eb2b4d17 eb2f7a4c eb420d2d eb979778 eb9acfab ebf0aa8a ebfd3da8 ec1a8a1d ec761478 ecc40113 ed0dbe49 ed5539be ed771340 ed9a9b75 edaf3095 ee3ccb67 ee639766 ee7e156f ee92b472 eeaab69f eebe2a5b eebfba27 ef1f18a3 ef43016a ef7db129 efa64c1e efa9bffe efbbf903 efd02516 efd11b57 f016d6ad f024b752 f02933c3 f0487f74 f06aaf8a f07c4b9a f0d8b101 f0e32d17 f0f7b1f7 f16d66a6 f173ec31 f17ff7be f1df2d3f f20d14c2 f2187c55 f23b1964 f24c2508 f29daee7 f2a82cfe f310b43c f3236dcb f383cd0c f388134a f3a2e59e f3d814bc f413464c f42b055d f4442d6f f44d9378 f450f0b6 f46ef84f f4830735 f4cce301 f51be093 f587e291 f59fe90d f5c504f1 f5e28285 f5f52596 f65e5369 f67feaa8 f69a474e f6a7efeb f6b9aead f6cb9570 f6e21f59 f7243b0c f74c6219 f7636ce0 f7a3471e f7afed4d f7da076b f7dceee0 f8521c9a f85b5644 f87e4775 f88882f0 f8a3b979 f8ff61da f95f66b6 f9cce713 f9e98a6a fa93cb7d fac6e56b fae6a266 fafac2c8 fb25aaad fc5227f2 fc64efd2 fce6a935 fcf02c2c fcfbf226 fcfc54d5 fd117f3c fe236ba0 fe9eb353 fea310e4 fef3ceeb fefe905b ffc7af77 ffd59377'/*END*/.split(' ').filter(Boolean));
+const VOICE_CLIPS = new Set(/*VOICE_CLIPS*/'001b7ab6 0058240c 00992d65 009f4701 00bb6209 00d17e67 00d644cf 00dabfb6 00f174a9 011c8098 0191842a 01b054cc 021a7c1b 0250fa1b 02610b12 02610d9c 02a1c81f 02a8f282 02fa19d3 030a7f96 038f52f1 03ca4b72 04274c70 043eaa72 04dd6e85 052e0102 05498a7d 05eb28cb 06075329 0625abf9 064185af 06602666 068a1274 068dd0b3 06a2ace1 06b8a8b7 06c63dbf 06dcce1b 06e150f9 06e3e69e 071f47c3 072a6353 0732c7bd 07e9d382 07f18a09 081fadbc 082ae736 085b1570 08645ff8 09033633 095e8697 09d014b8 09f4efea 0a01a313 0a273192 0a3b6308 0a3e2be9 0a6975b9 0a92380d 0a938044 0ac23f1b 0aed9b59 0b1c87ac 0b3398d9 0ba7f09d 0bb14d14 0bcda11f 0c05b8dd 0c33d6e1 0c594a15 0c5cf89e 0c82820d 0c9c1e77 0d0cda38 0d5b7cb1 0d9b5e6f 0da086cf 0dfbab82 0ef97e84 0f5e67f5 0f9d9a55 0fc77d48 0fd54492 0fd5b47b 104bb7ba 1075e5a4 108c93be 1097c905 10a76668 10e5be86 11400aaa 11479d99 11f40e2c 12e3043e 12eb0373 1329ea55 1331cada 133c13a6 13713eb9 13adf42b 13c7f07c 13dd5ef6 13e2d8ff 143d51b6 14443303 148e9d2e 14df85c0 14e62512 1515b2c3 152547a6 153b4a48 158473ac 158ff1cc 15d616f2 15e651b8 160d88cc 169436b0 16aed961 16e5dfc6 172f0e97 174aad1a 17b76b15 17c35d32 182a5a90 18465b88 18620260 1898b7ff 18c32dc3 18d94617 190f8874 191a66d4 199300de 19a57fd4 19b12353 19bcfabb 19ce90f8 19d57ccf 19dd2af4 19f04f62 19fd1dae 1a5d4b5b 1a73deff 1abfe6b0 1aebaf1f 1b572f3a 1bb58cc5 1bc946da 1bca980b 1bd330d0 1be26710 1c2a8284 1d2363f8 1e261bbc 1e3bc430 1e8d27c9 1e97249a 1ea5ac72 1ec6befa 1f40a8ac 1f68eadf 1f6bc700 1f6dbb97 2019a31a 20262f09 2078c341 212448d4 2174fd19 2212d13e 22432c2a 224bb053 22586686 22b95332 22c96318 22dc1977 22dfe065 231440de 231d8460 2341f3c5 235e1bd1 235ed52f 238a33d7 23c80e45 23ed68d8 242204ab 243b00c3 24514fab 245d9643 25393e9f 256cca42 258c0b73 25ba9aba 25cd6623 25e31980 260be19d 262c9f53 2631b903 2635205e 2636caf8 2638cdf0 26434b54 269d6a0a 26e7cbc5 270a58b3 2750a067 278c00d9 2837bb0c 290b0f40 291999c7 293c4750 29cba8da 2a38d28d 2aa2610b 2ac018ed 2ac797ae 2b0056e6 2b71b694 2b732c7f 2b8059e0 2c0684b8 2c0f94f0 2c8f8b73 2ccc105c 2cd98069 2d12a696 2d12c925 2d167df6 2d4236e0 2d875e56 2df75f43 2e30c278 2e3feb97 2e5c16db 2f8a9231 2f8ab1a6 30442443 3075d65f 30a99f14 30acefdd 30c88a70 30cb6362 30dc372b 317b5667 31c4bef1 31d22739 320b0f7a 3212792b 325707a5 325c2975 32e68b8d 330d177f 3337bc9a 334078da 334358e9 3466711a 34771892 347f2275 34975786 349e917d 34b3668a 34d349b4 34de7d77 34f107c0 3508a435 351fbd71 353c8fab 35438afe 35a97171 3623e560 3626bfee 3654501f 365f8af1 36977c46 36d6cdfc 36e9e12e 36f30872 36f7cfab 3729f259 37845349 37c5f42b 37fa92e9 382c6884 3836a2d0 385079cb 3880c0e7 38ab3d83 38c29758 38f2ba2d 38fcc81d 39092a13 393eb8bd 39a98cd8 39ac3311 39fbcbbc 3a049a30 3a1b1737 3a227cef 3a2a3dd2 3a626771 3a6e835f 3a78d6b5 3ac5b40e 3ad46690 3b49c630 3c027697 3c512846 3c689fbd 3ca2a321 3cb15341 3cc630ac 3cee32ac 3d00fcfa 3d029e83 3d097221 3d0f9bb3 3d245ec0 3d41d11d 3d64e1d8 3d69b063 3d981c71 3d9f7dba 3db0af83 3dcd9e8c 3e288819 3e522223 3e783921 3f1873e2 3f970f04 3faa6fa4 3fbe297f 3ff96ab1 400a3a07 40239366 409fc0d7 40a8711f 40c7849e 40e91fdc 40ec22c0 42075b71 42166813 426ed3db 4280a778 429c3774 42bbdd55 4320630f 43461594 434b1085 4380759e 43ccc37b 44700db2 4471988e 448f9053 44a1de24 44b9eb2a 4534d2ed 45636b57 4587e8fc 45b30120 45c259fe 45c4c0d5 45d7c169 4615137e 46168059 463d12bf 465ae406 465dc590 467c1a03 468c1dc2 4696df20 46ae4ea6 46daebf2 4761fedd 47a01830 47f34f3d 480dc0f6 4840dbbd 488637dd 48b2ba7a 48d3b6ef 48f59d1c 491b0201 492a5a38 49e42d70 49e81f41 4a840114 4a98f022 4aa7489d 4af64ac2 4b62a538 4b6b2f6d 4b983c1d 4b9890ea 4bbf5662 4c3256ca 4c97350c 4cb2e8af 4cb74cda 4d378904 4daf56e3 4e575524 4e60f300 4ecb63fb 4faedbe9 4fc617c5 50116eea 50215999 502882ca 5033e388 505d2181 508a5570 50900281 5095fe75 50ab7adc 51218f66 518c71ea 5199f095 51a5c1d2 51aaff27 51c8c83d 52170bf3 521fd829 5258e219 528a8bcd 528abda2 528f735f 52b94595 5311d391 531550fe 53481673 5365dbc8 53789086 53b338b0 53e9d19c 5472dd4d 54738ed0 5477ba0c 550bd446 552d14da 5540022a 555236a1 5598b671 55a248b0 56339282 563fc364 5641cbc8 56502331 5681770d 56932f6a 569f6ce7 56eebfbb 570313a4 57156cc3 5742211c 5744a1df 57822802 5804eb16 581a7c01 58a66ef9 58c19200 58f21390 58fc90dd 593f1e7a 59461109 59d6a190 59e35af8 59f3d102 5a0049d9 5a65acdd 5a79b588 5a7be0e7 5a8f7ec7 5a9acd83 5ac28b38 5b11f8b8 5b29e746 5b4e7f34 5b605ff5 5b6c32b5 5b8d10cb 5b94a851 5b9890cc 5bb38e7c 5bd15a39 5bf08dd4 5c3c23c1 5c486613 5c95cb91 5cc87cd6 5cfc89b4 5d0db244 5d255f48 5d375a65 5d4b89eb 5d5c0d57 5da606fb 5da65827 5ddbade0 5df8d089 5e2ae372 5e2c6680 5e369796 5e5c043a 5e7aea23 5ed638c9 5f1cf634 5f4de577 5f789523 5f9b26c3 5faf64ee 5fb8d9d7 5fcb5567 5fec72b2 5ff04c80 600544c7 60144cc1 602279ef 6046cfa9 608cf92e 60b858de 60cd53e0 60e25ebf 60fc803b 610f7b2d 611c5aca 614d1e53 6177d955 61907eff 61c004ff 61dbdbbc 61df2e03 628f06bc 62cbbd6e 62ea7eee 62ff802a 63407f03 63b15a97 63bed161 63c78b92 6415c071 644f3086 6463b826 6496f543 64cb995b 64e04f7f 64ec0701 6527de87 6540e489 654f86d3 6556dbce 65698d37 657cd9d8 65876fef 6592bfb1 65b781d1 6658417e 665bf203 666c2836 666fe626 668270b6 66a5fbaf 66c95ee9 66d5da93 66df857e 671f5d5f 6735619a 67bc9c3a 67be6d51 67d90521 686dc348 6884fd9c 68c0862a 68ecfd5d 6915055d 6918ef7c 692ba820 69409f62 69605eb6 69910a99 69a1d5c5 69e3494a 69e49634 69eba331 6a187c31 6a2cbee6 6a376a68 6a63922f 6a986bf5 6ad137a8 6b4736a6 6b8709b4 6bd41cbc 6c30f428 6cec85ae 6d03b059 6d2b5a7b 6d2fbf10 6d4a394e 6d521243 6d793f09 6d8933a2 6d8a77e3 6d9409f5 6dbb267c 6e02103b 6f04a02b 6f4aacd7 6f649d50 6f723cdd 6f733557 6f8a37f9 6f9d6822 6faf3e04 6fd1527e 70319bb5 70349e35 70889a7f 7090a6f6 70ef6118 710cc6be 71219925 71878520 71c2f517 71c4976c 7208a517 7224e698 7301527c 7344795b 738b1eca 73a800c4 73a92909 73ed37e3 73fb801d 742b0766 74470192 748d3907 74b7691f 74cd7519 74ffa1fb 750f794b 757394d3 75790582 760a097c 761171c5 761f4d2b 7636773e 764f044f 7664ba28 767ef75c 76858307 769a0fc9 77454f28 7745b777 776c07c6 7788a317 7794c923 779d4a70 77a911a5 78264157 7837b257 785c9c14 789ebf12 78b18da1 78b281a4 793bba59 79524ea0 79ad7ccc 79fe0b9e 7a3c5add 7a3ca3b3 7a3e6261 7a4aa7db 7ace35c2 7b30d29e 7b4aa8fa 7b4f0e3f 7b8fe686 7ba49dc9 7cc4e0a9 7cc90c76 7cd99413 7d6850ec 7d7df743 7dbb54c6 7de59d3b 7dfc2c27 7e3d0006 7e465ba3 7f3dbe71 7f3e0f47 7f526f05 7f899244 805ea53e 806aa390 8094c667 810007fb 81781e3e 819d4d95 819d9083 82448b61 82961ece 82c27015 82f3b78d 833fe2a5 8364b030 8382ef77 838f0024 8393b8df 83d7899b 83ff31b7 8407c711 84989456 84f4760a 85078d30 8517b105 856d34f6 8588aa9e 859101f7 85c90490 862ce317 8636e9cd 8638490b 8657f8c2 86587ccf 86737971 869b1cec 874d27a3 87636f3e 8772983a 87814dbc 8796f0db 883ccef6 884dfba3 886df8bb 88755faf 88922e7d 88d46cc2 88e66a24 88f2f69d 89002816 890ff6e7 8910fd0b 893c6180 89433fbb 896dfa6a 89d13c55 89e9c091 8a286a1d 8a709730 8a77aa56 8a787fd6 8a9c604c 8ad95f98 8af7e74d 8b05cc8e 8b8bdc7a 8b94a7fe 8c1dfc46 8c3b6370 8c4d86a4 8c63caf1 8c65f76d 8c90c165 8ca1d89d 8cb8f1f1 8d2c2a3e 8d3951b1 8d92f6c0 8d962b86 8de4b162 8e2fcde9 8e6af2c4 8e708bce 8efcd034 8f7adffb 8f98ee63 9005a0e9 9007db86 909d18ac 90ed4e67 9107f0cc 911a18a9 915a566f 916e3e57 91a4f8e6 91c08f68 91e43e61 92562698 929a1361 92b818df 933ae15c 9344e33e 93a8e8f2 93e93df3 9439fdfb 943c33d7 9469484c 946f5125 948e6bca 94ad3bd3 9530f060 95410ed1 9597d21e 9599dd43 963f2c7e 965c2374 966dd059 967a76e4 967fe7e2 96b624cf 972b45ed 972b9bba 9737c37d 973deef8 97dacf1c 97df0889 97fee95b 98491001 98592ff6 98ba9268 98bf4815 98df24cc 990c2852 99187467 992e0b59 9963b74b 998ca151 99ace02c 99aee01f 99d674bb 9a0a3779 9a17dfe6 9a211927 9a22a375 9a359d9f 9a47f6a4 9a730ed7 9ad8d525 9b028ef8 9b054f94 9b4f1ee4 9b5118a1 9b646edd 9b81ca2a 9bad23e5 9c31c06a 9c5eeff9 9ca57709 9caf9f2c 9cb181d2 9cdc007a 9d0d9f27 9d22f9c4 9d262032 9d3dc32f 9d3e3e58 9d5540f6 9d5e7412 9d6ce3f9 9d7a1137 9db0cc12 9dc4c374 9dc7a0e8 9e14341c 9e43da12 9e563fed 9eb200b5 9ebbd8fd 9efc45ad 9fe1a062 9ff266a9 a06d9708 a07e771b a0fceeca a1737ded a1748250 a1f9a4f8 a2413960 a260a4f5 a3308c35 a3a26592 a3e40589 a3e48c35 a403ebc2 a40669dc a42066c4 a43b4a27 a4c4fea4 a52e8425 a561d271 a5acc6dc a5c496d1 a5d721bc a6777e8e a692a1b5 a698e1a4 a6b9d9dd a71010c0 a72fb8b8 a7c3604f a7e99e36 a8678a34 a8e7a2ee a93548ba a93818ae a967cfab a9998778 a9c26c4c aa88eede aa916e99 ab057a47 ab13bb98 ab22f3d4 ab37234e ab7f12b1 ab821971 abbdb235 abc24b6e ac2ec8d5 ac519962 ac5e0d8b acd7fd9e acfa49dc ad207632 ad30e757 ad47eb64 ad5052db ad66d05e ad70ea5b add4d7ce ae011302 ae1c65a0 ae60c912 ae847e6a aea4038c aec5c475 aed10dbb aef7f263 af0e380d af308bdb af366807 af87f81f afbd76a6 afebc14f b0076331 b014fba3 b03c0124 b0d32200 b114a3e3 b17bbfff b1b0ace0 b2382db9 b28cf191 b2968a4e b2b9eac6 b2c2b064 b2caa0a2 b2f04fac b2fbd96f b3097704 b37e7352 b3a89cec b3c3bafc b3e2b2c7 b4185752 b45ba542 b479563f b4add1bb b4b82095 b4b9f647 b4f2e8e0 b5560844 b583a480 b5df5df4 b5ef7b7f b5f48782 b610c34c b61ec6b3 b62d4104 b6750665 b6885fe4 b6a1a824 b6bbbfee b6e9c3d4 b7025808 b762f60b b7bacc46 b813c28c b814c5dd b864510d b8a67fac b8db967a b8f1f2bb b8fc4c8d b8fe7bcd b9472832 b94b18cf b956ba1f b9a8df50 b9da402b b9e48688 b9fc496b ba79acbf ba7ae515 bb208cad bb2dc0c7 bb31fd36 bb5e0450 bbaad895 bbb8d745 bbcd0695 bc0f49e0 bc5dc0ab bc664788 bc82a27a bcb9b065 bd2a40d2 bd33d8f4 bd88f2d5 bd99fe14 be3c90f0 be5f9396 be680d9f be980d13 bf202cf8 bf34404a bf5a8b95 bfca9f65 bff1be7e c007124e c08db08b c0aaecdc c124f512 c1d23551 c2056159 c23bfc92 c2546201 c293bbd8 c2a1c16c c325df07 c34f5141 c35a2b22 c3937178 c417db0c c46528db c4677edd c47abf72 c4c50ccc c4fc5507 c5355b2d c5781fe1 c57eab6c c581ac9c c587d92c c5addc9a c5dd1752 c5eaa696 c5f9fe2d c6467c60 c672ecc1 c6c6a77b c6ec9b22 c6fd79ee c717a9ad c7247dfe c7310a3a c7bf8338 c8af3800 c8d8e3d9 c8db89a1 c904af31 c9251091 c97a1d64 c9a1c3c4 c9a9b21a c9c4682a c9cd4dbb c9ed73b9 ca099504 caae48de cae99177 cafbed2b cb28cba4 cbc9e725 cbcb2f61 cbd82633 cbddf393 cbde5b59 cc18412d cc1c71d1 cc8e851e cd0147b3 cd1b07e3 cd703a97 cda0278e ce3fae76 cebb6a16 cedb1184 cf785847 cf857d0b cfb0eb64 cfba6b3a d00d15a9 d0764a7a d0d50703 d10f3826 d1568f77 d1a244a4 d1f74b36 d28d8cbe d3127e1c d35995cf d3cf6a98 d51ece78 d52f8f3b d5916c25 d5d49ebb d5e98a5e d5f9e141 d6438f40 d658011b d6695bb9 d66b103a d6c68669 d6fa4a0c d717036b d7e534f1 d805324d d8352bff d8551ff8 d87b48be d885e156 d8ddc3df d8fec047 d94d2885 d956d672 d983031a d9855bb5 d9bcb77d d9d6d46b d9e72f66 da05665d da32e608 da56bced da768766 da96dd04 dae95449 db095896 db8445bf db9e7873 dbe38e0d dbe79418 dc0a4016 dc340f00 dc409a86 dc6c9907 dc94a688 dca4534b dcd32c4b dcd84adb dd7ea9a4 dd94a8f2 ddea2bfe de029411 de2037cd de46524c debccfe7 dedf727c df172315 df3f6729 df4f235d df5574a9 df6c4f2a df8f98d7 dfbe7e1b dfee1638 e005dae5 e00826a8 e0269f86 e03b165f e08912be e0e1dca5 e1201462 e12c7f82 e1b7c297 e1f65969 e233cd11 e262888f e2a2fffd e2e7889c e309c25d e30fbc43 e3526ffc e3669c61 e38ee839 e39fd024 e4831d1f e4915b04 e49423b0 e495bdfc e4acaf8a e4fb12b8 e5392f66 e5fc57c1 e607c25b e627a7aa e63673a9 e6389f23 e6477192 e6568780 e68ab45f e68aec3f e6a7a5c5 e6ac5e56 e7264fe6 e7465fc8 e77d6a46 e7f5c545 e87c001f e8dc2b4c e8f796a7 e8fc609e e93f035b e968d24b e9c0546b e9d2abdc e9deed77 ea244657 ea28b442 ea492de8 ea597c73 ea83d793 eabc44fe eaf2ded4 eb04ac21 eb1ad02d eb2b4d17 eb2f7a4c eb420d2d eb979778 eb9acfab ebf0aa8a ebfd3da8 ec1a8a1d ec761478 ecc40113 ed0dbe49 ed5539be ed771340 ed9a9b75 edaf3095 ee3ccb67 ee639766 ee7e156f ee92b472 eeaab69f eebe2a5b eebfba27 ef1f18a3 ef43016a ef7db129 efa64c1e efa9bffe efbbf903 efd02516 efd11b57 f016d6ad f024b752 f02933c3 f0487f74 f06aaf8a f07c4b9a f0d8b101 f0e32d17 f0f7b1f7 f16d66a6 f173ec31 f17ff7be f1df2d3f f20d14c2 f2187c55 f23b1964 f24c2508 f29daee7 f2a82cfe f310b43c f3236dcb f383cd0c f388134a f3a2e59e f3d814bc f413464c f42b055d f4442d6f f44d9378 f450f0b6 f46ef84f f4830735 f4cce301 f51be093 f587e291 f59fe90d f5c504f1 f5e28285 f5f52596 f65e5369 f67feaa8 f69a474e f6a7efeb f6b9aead f6cb9570 f6e21f59 f7243b0c f74c6219 f7636ce0 f7a3471e f7afed4d f7da076b f7dceee0 f8521c9a f85b5644 f87e4775 f88882f0 f8a3b979 f8ff61da f95f66b6 f9cce713 f9e98a6a fa93cb7d fac6e56b fae6a266 fafac2c8 fb25aaad fc5227f2 fc64efd2 fce6a935 fcf02c2c fcfbf226 fcfc54d5 fd117f3c fe236ba0 fe9eb353 fea310e4 fef3ceeb fefe905b ffc7af77 ffd59377'/*END*/.split(' ').filter(Boolean));
 function clipKey(who, text) {
   let h = 0x811c9dc5;
   const s = who + '|' + text;
