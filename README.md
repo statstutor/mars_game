@@ -33,9 +33,9 @@ warns you at both. If it reaches zero before every goal is done, the level is lo
 screen shows how many goals you finished and offers **Try again** (restart the level) or
 **Level select**. Aliens never end a level; only the clock can.
 
-Pausing and pop-up windows (like the star map or a level briefing) stop the clock. Limits are about one and a half times
-how long a good player takes. They are set per level in `TIME_LIMITS` in `index.html`, from 6
-minutes (Earth: Homecoming) up to 24 (Exodus). Bonus mixup levels work out their own limit from
+Pausing and pop-up windows (like the star map or a level briefing) stop the clock. Limits are tight: about as long as a
+good player takes. They are set per level in `TIME_LIMITS` in `index.html`, from 4
+minutes (Earth: Homecoming) up to 17 (Exodus). Bonus mixup levels work out their own limit from
 their goals. A game saved before the clock existed starts a fresh clock when it loads.
 
 ## Levels

@@ -426,7 +426,7 @@ const BASE = 30;            // thickness of the diorama slab
 const ECAP = 100;           // energy storage
 const COMET_CD = 15;        // seconds between comets
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = 89;
+const BUILD = 90;
 // The Christmas update: all of December (by the player's own clock) it snows on every world, buildings
 // far from a giant oven freeze, there are Christmas buildings, and every alien wears a Santa hat.
 const XMAS = new Date().getMonth() === 11;
@@ -3283,54 +3283,54 @@ const LAVA = LEVELS.findIndex(L => L.lavaWorld);
 // and bosses, or about 50 seconds per building goal, whichever is longer. The first Mars levels,
 // which are mostly building and warming the planet, were set by hand.
 const TIME_LIMITS = {
-  "Touchdown": 9,
-  "Thicken the Sky": 18,
-  "Boomtown": 17,
-  "Green Frontier": 17,
-  "Deep Roots": 20,
-  "Exodus": 24,
-  "Phobos Outpost": 9,
-  "Deimos Watch": 10,
-  "Europa: The Ice Shell": 14,
-  "Europa: The Shell King": 10,
-  "Moonbase Lemonade": 8,
-  "The Five-Head Chief": 8,
-  "Venus: The Invasion": 7,
-  "Venus: Lava Fields": 10,
-  "Venus: Lizard Caves": 14,
-  "Venus: The Lizard King": 14,
-  "Mercury: Sunside": 8,
-  "Mercury: Crater Maze": 11,
-  "Mercury: The Blob Maker": 14,
-  "Jupiter: Cloud Platforms": 7,
-  "Jupiter: Storm Belt": 10,
-  "Jupiter: Ammonia Snow": 9,
-  "Jupiter: Lightning Fields": 11,
-  "Jupiter: The Great Red Spot": 12,
-  "Under Mars": 11,
-  "Saturn: Golden Clouds": 10,
-  "Saturn: Golden Winds": 8,
-  "Saturn: The Hexagon": 9,
-  "Saturn: Ring Shadow": 11,
-  "Saturn’s Rings": 14,
-  "Titan: Methane Shores": 8,
-  "Titan: The Rock Giant": 12,
-  "The Unknown Planet": 12,
-  "Uranus: The Big Chill": 8,
-  "Uranus: Sideways World": 9,
-  "Uranus: Diamond Rain": 10,
-  "Uranus: The Great Wave": 12,
-  "Neptune: Blue Ice": 8,
-  "Neptune: Supersonic Winds": 8,
-  "Neptune: Triton’s Shadow": 9,
-  "Neptune: The Ice Giant": 13,
-  "Pluto: The Hidden Core": 14,
-  "Planet Glorp": 15,
-  "Earth: Homecoming": 6,
-  "Earth: The Flooded City": 7,
-  "Earth: The Last Stand": 8,
-  "Earth: The Red Dragon": 12,
-  "The Lava Planet": 8,
+  "Touchdown": 6,
+  "Thicken the Sky": 13,
+  "Boomtown": 12,
+  "Green Frontier": 12,
+  "Deep Roots": 14,
+  "Exodus": 17,
+  "Phobos Outpost": 6,
+  "Deimos Watch": 7,
+  "Europa: The Ice Shell": 10,
+  "Europa: The Shell King": 7,
+  "Moonbase Lemonade": 6,
+  "The Five-Head Chief": 6,
+  "Venus: The Invasion": 5,
+  "Venus: Lava Fields": 7,
+  "Venus: Lizard Caves": 10,
+  "Venus: The Lizard King": 10,
+  "Mercury: Sunside": 6,
+  "Mercury: Crater Maze": 8,
+  "Mercury: The Blob Maker": 10,
+  "Jupiter: Cloud Platforms": 5,
+  "Jupiter: Storm Belt": 7,
+  "Jupiter: Ammonia Snow": 6,
+  "Jupiter: Lightning Fields": 8,
+  "Jupiter: The Great Red Spot": 8,
+  "Under Mars": 8,
+  "Saturn: Golden Clouds": 7,
+  "Saturn: Golden Winds": 6,
+  "Saturn: The Hexagon": 6,
+  "Saturn: Ring Shadow": 8,
+  "Saturn’s Rings": 10,
+  "Titan: Methane Shores": 6,
+  "Titan: The Rock Giant": 8,
+  "The Unknown Planet": 8,
+  "Uranus: The Big Chill": 6,
+  "Uranus: Sideways World": 6,
+  "Uranus: Diamond Rain": 7,
+  "Uranus: The Great Wave": 8,
+  "Neptune: Blue Ice": 6,
+  "Neptune: Supersonic Winds": 6,
+  "Neptune: Triton’s Shadow": 6,
+  "Neptune: The Ice Giant": 9,
+  "Pluto: The Hidden Core": 10,
+  "Planet Glorp": 10,
+  "Earth: Homecoming": 4,
+  "Earth: The Flooded City": 5,
+  "Earth: The Last Stand": 6,
+  "Earth: The Red Dragon": 8,
+  "The Lava Planet": 6,
 };
 function timeLimit(li) {
   const L = LEVELS[li];
@@ -3338,9 +3338,9 @@ function timeLimit(li) {
   if (L.mixup) {   // Random Mix-Up is new every time: worked out from its goals
     const kills = (L.goals.find(q => q.mix === 'aliens') || { target: 10 }).target;
     const par = Math.max(60 + kills * 22, 50 * L.goals.length) + 160;
-    return Math.max(6, Math.ceil(1.5 * par / 60)) * 60;
+    return Math.max(4, Math.ceil(1.05 * par / 60)) * 60;
   }
-  return (TIME_LIMITS[L.name] || 12) * 60;
+  return (TIME_LIMITS[L.name] || 8) * 60;
 }
 const clockLeft = () => { const lim = timeLimit(S.level); return lim ? lim - (S.time - (S.limitFrom || 0)) : Infinity; };
 const clockText = (sec) => `${Math.floor(Math.max(0, sec) / 60)}:${String(Math.floor(Math.max(0, sec) % 60)).padStart(2, '0')}`;
