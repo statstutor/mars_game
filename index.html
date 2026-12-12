@@ -45,6 +45,7 @@ canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block;
 #goal-next .pv { color: var(--muted); font-size: 12px; margin-left: 6px; }
 body.cramped #tip.idle { display: none; }
 #lvl-clock { font-size: 12px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,0.12); color: #fff; white-space: nowrap; }
+#orb-chip { font-size: 12px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: linear-gradient(90deg, #7a4dff, #ff5dd6); color: #fff; white-space: nowrap; }
 #lvl-clock.low { background: #ff9b3d; color: #201033; } #lvl-clock.crit { background: #ff4d6d; color: #fff; animation: clockblink 0.8s infinite; }
 @keyframes clockblink { 50% { opacity: 0.45; } }
 .clock-note { background: rgba(255,209,102,0.14); border: 1px solid rgba(255,209,102,0.45); border-radius: 12px; padding: 8px 12px; }
@@ -178,6 +179,7 @@ body.cramped #tip.idle { display: none; }
 .secret-btn:hover, .secret-btn:focus-visible { opacity: 1; }
 .secret-more { font: 700 5px var(--body, sans-serif); color: #2a2163; opacity: 1; background: none; border: 0; padding: 0 1px; cursor: pointer; text-decoration: underline; }
 .secret-more:hover, .secret-more:focus-visible { color: #463c96; }
+.ny-note { background: rgba(122, 77, 255, 0.18) !important; border-color: rgba(255, 93, 214, 0.5) !important; }
 .xmas-note { margin: 4px 0 0; padding: 7px 12px; line-height: 1.35; border-radius: 14px; background: rgba(224, 48, 60, 0.16); border: 1px solid rgba(255, 120, 130, 0.45); font-size: 14px; }
 .lvl.cont { border-color: var(--leaf); background: rgba(95, 211, 141, 0.1); }
 .lvl.cont:hover { border-color: var(--leaf); background: rgba(95, 211, 141, 0.18); }
@@ -316,7 +318,7 @@ body.cramped #tip.idle { display: none; }
   <header class="top">
     <details id="goals" class="card" open>
       <summary>
-        <span class="eyebrow" id="lvl-eyebrow">Level 1 · Sol 1</span> <span id="lvl-clock" hidden></span>
+        <span class="eyebrow" id="lvl-eyebrow">Level 1 · Sol 1</span> <span id="lvl-clock" hidden></span> <span id="orb-chip" hidden>🔮 ×2</span>
         <h2 id="lvl-name">Touchdown</h2>
         <span id="goal-next"></span>
       </summary>
@@ -426,10 +428,13 @@ const BASE = 30;            // thickness of the diorama slab
 const ECAP = 100;           // energy storage
 const COMET_CD = 15;        // seconds between comets
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = 90;
+const BUILD = 91;
 // The Christmas update: all of December (by the player's own clock) it snows on every world, buildings
 // far from a giant oven freeze, there are Christmas buildings, and every alien wears a Santa hat.
 const XMAS = new Date().getMonth() === 11;
+// New Year: New Year's Eve and New Year's Day (on Dec 31 the Christmas update is on too)
+const NEWYEAR = (d => (d.getMonth() === 11 && d.getDate() === 31) || (d.getMonth() === 0 && d.getDate() === 1))(new Date());
+const HATS = XMAS || NEWYEAR; // Santa hats, or party hats at New Year
 // progress that belongs to the player rather than to one save
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -627,6 +632,12 @@ const B = {
              desc: 'Santa’s sleigh and two reindeer. Every 45 seconds it flies over the colony and drops 3 presents. Tap a present to open it: metal, water, food or crystals!' },
   nativity: { name: 'Nativity Scene', cost: { metal: 60 }, on: ['plain', 'ore', 'ice'], onText: 'The nativity scene needs flat ground.', unique: true, xmas: true,
              desc: 'A little stable with Mary, Joseph, baby Jesus in the manger, a donkey and a shining star. It works like an extra church: while it stands, every zap, tap, drone and knight does DOUBLE damage. With a church as well, it is TRIPLE damage!' },
+  confetti: { name: 'Confetti Launcher', cost: { metal: 40 }, on: ['plain', 'ore', 'ice'], onText: 'Confetti launchers need flat ground.', energy: -1, ny: true,
+             desc: 'Every 6 seconds it blasts confetti over the WHOLE map. A piece of confetti flies at every alien, and each piece does 1 damage. Uses 1 energy/s.' },
+  party:   { name: 'Party House', cost: { metal: 30, food: 15 }, on: ['plain', 'ore', 'ice'], onText: 'Party houses need flat ground.', energy: -1, pop: 6, serve: 20, mood: 15, ny: true,
+             desc: 'A noisy, happy house with balloons and a disco ball. 6 colonists live in it, and it gives +15 happiness to 20 colonists. Uses 1 energy/s.' },
+  fireworks: { name: 'Fireworks Tower', cost: { metal: 50 }, on: ['plain', 'ore', 'ice'], onText: 'Fireworks towers need flat ground.', energy: -2, ny: true,
+             desc: 'Every 5 seconds it shoots a firework at an alien within 5 tiles. BOOM: 2 damage to every alien close to the bang. Fireworks hit aliens that fly, too. Uses 2 energy/s.' },
   comet:   { name: 'Comet', cost: { energy: 40 }, ability: true,
              desc: 'Nudge an icy comet into Mars: +2.5 kPa, +1.5 °C. A comet into a crater leaves a lake. Hitting open ground digs a new crater.' },
   recycle: { name: 'Recycle', cost: {}, ability: true,
@@ -701,6 +712,7 @@ const lvlNum = i => LEVELS[i].num || i + 1;
 const lvlName = i => LEVELS[i].tutorial ? 'Tutorial' : LEVELS[i].lavaWorld ? 'Secret level' : LEVELS[i].bonus || LEVELS[i].voidLevel || LEVELS[i].mixup ? 'Bonus level' : 'Level ' + lvlNum(i);
 // Christmas: snow everywhere except the lava-tube city and the Lava Planet; freezing everywhere it snows except Training Camp
 const XMAS_TOOLS = ['xtree', 'gingerbread', 'snowman', 'snowball', 'sleigh', 'nativity'];
+const NY_TOOLS = ['confetti', 'party', 'fireworks'];
 const xmasSnow = () => XMAS && !!S && !LEVELS[S.level].under && !LEVELS[S.level].lavaWorld;
 const xmasCold = () => xmasSnow() && !LEVELS[S.level].tutorial;
 // buildings shown in the toolbar: the level's own list plus whatever research has unlocked
@@ -712,6 +724,7 @@ function levelTools() {
     if (xmasCold() && !tools.includes('oven')) tools.push('oven');
     for (const b of XMAS_TOOLS) if (!tools.includes(b)) tools.push(b);
   }
+  if (NEWYEAR && !L.tutorial) for (const b of NY_TOOLS) if (!tools.includes(b)) tools.push(b);
   return [...tools, 'recycle'];
 }
 // Earth only shows its own Free Earth branch: the rest is already researched there
@@ -3945,6 +3958,7 @@ function tick(dt) {
       say('cmd', 'That was the last world in the solar system. Earth is unlocked! Fit the rocket with Big Engines and a Radiation Shield, and set a course for home.', 'earth-unlocked', true);
     }
     try { localStorage.setItem('mmb-best', String(Math.max(S.level + 1, +localStorage.getItem('mmb-best') || 0))); } catch (e) {}
+    if (S.orbOn && !S.orbUsed) { S.orbUsed = true; store.set('mmb-orb', Math.max(0, (+store.get('mmb-orb', 0) || 0) - 1)); }
     saveGame();
     setTimeout(showComplete, 1400);
   }
@@ -4307,7 +4321,7 @@ function drawWorm(g) {
   g.save(); g.translate(head.x, head.y); g.scale(K, K);
   ell(g, 0, 0, 19, 16, w.hit > 0 ? '#ffffff' : '#a86be8');
   for (const [ex, ey, r] of [[-8, -5, 4.5], [0, -9, 5], [8, -5, 4.5]]) { ell(g, ex, ey, r, r, '#fff3a0'); ell(g, ex + 1, ey + 1, r * 0.5, r * 0.5, '#1a1238'); }
-  if (XMAS && w.state !== 'dead') santaHat(g, 2, -15, 1.3, 0.2);
+  if (HATS && w.state !== 'dead') santaHat(g, 2, -15, 1.3, 0.2);
   ell(g, 0, 6, 9, w.state === 'up' ? 5 : 3, '#3b1f4a');
   g.fillStyle = '#ffffff'; for (const x of [-5, 0, 5]) poly(g, [[x - 2, 3], [x + 2, 3], [x, 6]]);
   g.restore();
@@ -4378,7 +4392,7 @@ function drawBlorg(g) {
   }
   g.save(); g.translate(w.x, w.y); if (b.state === 'dead') g.rotate(b.t * 4);
   ell(g, 0, -6, 11, 9, 'rgba(255,170,190,0.5)'); ell(g, 0, -4, 6, 5, '#9a8cc0'); ell(g, -2, -5, 1.2, 1.2, '#fff3a0'); ell(g, 2, -5, 1.2, 1.2, '#fff3a0');
-  if (XMAS && b.state !== 'dead') santaHat(g, 0, -8.5, 0.45, 0.2);
+  if (HATS && b.state !== 'dead') santaHat(g, 0, -8.5, 0.45, 0.2);
   ell(g, 0, 0, 26, 8, b.hit > 0 ? '#ffffff' : '#3a3050'); ell(g, 0, -1.5, 23, 5, '#5a4a70');
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI + 0.25; ell(g, Math.cos(a) * 21, Math.sin(a) * 4.5 + 1, 1.8, 1.8, Math.floor(RT * 5 + i) % 2 ? '#ff5d73' : '#ffd166'); }
   g.restore();
@@ -4515,6 +4529,7 @@ const ALIEN_INFO = {
   grower:   { name: 'Gobbler', hurt: 'Everything', does: 'Grows bigger and tougher every few seconds. Beat it while it is small.' },
   magpie:   { name: 'Magpie bug', hurt: 'Everything', does: 'Very fast, and steals lots of supplies.' },
   babydragon: { name: 'Baby dragon', hurt: 'Everything', does: 'Very rare and very fast. Nobody knows where it came from…' },
+  partyhat: { name: 'Giant Party Hat', hurt: 'Taps, zappers, wizards, confetti and fireworks', does: 'Gobbles buildings and aliens in its path, and every gulp makes it stronger. Beat it to win the Space Orb: double damage for 3 levels!' },
   nugget:   { name: 'Volcano, Lava Monster, Living Chicken Nuggets', hurt: 'Everything', does: 'Crunchy, golden and full of lava. Hurt one to half its health and it gets scared and runs twice as fast. Someone has already taken a bite out of it.' },
 };
 const BOSS_INFO = {
@@ -4536,7 +4551,7 @@ const BOSS_INFO = {
   cousin:      { name: 'Queen Skyla', hp: 70, where: 'Planet Glorp', hurt: 'Taps, zappers and drones', does: 'Swoops from building to building, chewing them up.' },
 };
 const BOOK_ORDER = ['basic', 'armor', 'zippy', 'sneaky', 'brute', 'burrower', 'shell', 'shellbig', 'fivehead', 'lizard', 'blob', 'rhino', 'tree', 'rock', 'shadow', 'water', 'ice', 'spider', 'octo',
-  'splitter', 'splitling', 'ghost', 'healer', 'bubble', 'blinker', 'boomer', 'grower', 'magpie', 'nugget', 'babydragon'];
+  'splitter', 'splitling', 'ghost', 'healer', 'bubble', 'blinker', 'boomer', 'grower', 'magpie', 'nugget', 'babydragon', 'partyhat'];
 const BOSS_FLAGS = [['queenDefeated', 'queen'], ['kingDefeated', 'king'], ['chiefDefeated', 'chief'], ['lizardKingDefeated', 'lizard'], ['robotDefeated', 'robot'], ['stormDefeated', 'storm'],
   ['elderDefeated', 'elder'], ['golemDefeated', 'golem'], ['shadowKingDefeated', 'shadow'], ['tideDefeated', 'tide'], ['iceGiantDefeated', 'icegiant'], ['spiderQueenDefeated', 'spiderqueen'], ['dragonDefeated', 'dragon']];
 // Buildings section: placing a building for the first time adds it. Each page says how many of it
@@ -4613,8 +4628,11 @@ const BUILD_TIPS = {
   snowball: '2 or 3 where the aliens come in.',
   sleigh: 'Just 1. That is the most you can have.',
   nativity: 'Just 1. Build a church too for triple damage.',
+  confetti: '1 or 2: the confetti reaches the whole map.',
+  party: 'As many as you like: each one holds 6 colonists and makes 20 happier.',
+  fireworks: '2 or 3 where the aliens come in.',
 };
-const bookBuildingIds = () => Object.keys(B).filter(id => !B[id].ability && id !== 'zhouse' && !/^(mixb|bookb_)/.test(id) && (!B[id].xmas || XMAS || !!(BOOK && BOOK.buildings && BOOK.buildings[id])));
+const bookBuildingIds = () => Object.keys(B).filter(id => !B[id].ability && id !== 'zhouse' && !/^(mixb|bookb_)/.test(id) && (!B[id].xmas || XMAS || !!(BOOK && BOOK.buildings && BOOK.buildings[id])) && (!B[id].ny || NEWYEAR || !!(BOOK && BOOK.buildings && BOOK.buildings[id])));
 const buildTip = id => BUILD_TIPS[id] || (B[id].spawner ? BUILD_TIPS.spawner : B[id].unique ? 'Just 1. That is the most you can have.' : B[id].max ? `Up to ${B[id].max}.` : 'As many as you need.');
 // where each building can be built, worked out from the levels (and the research they offer)
 function buildingPlaces(id) {
@@ -4622,6 +4640,7 @@ function buildingPlaces(id) {
   if (d.spawner || id === 'pcore') return ['Earth'];
   if (d.newMix) return ['Random Mix-Up'];
   if (d.xmas) return ['Every world, all December'];
+  if (d.ny) return ['Every world, on New Year’s Eve and New Year’s Day'];
   const tech = TECHS.find(t => t.unlock && t.unlock.includes(id)), set = [];
   LEVELS.forEach((L, li) => {
     if (L.mixup || L.tutorial) return;
@@ -4831,7 +4850,7 @@ function bookDrawOn(cnv, entry, t) {
 const aAn = (name, cap) => { const w = name.toLowerCase(), art = /^[aeiou]/.test(w) ? 'an' : 'a'; return (cap ? art[0].toUpperCase() + art.slice(1) : art) + ' ' + w; };
 function showBook(tab = 'aliens') {
   ensureBook();
-  const aliens = BOOK_ORDER.filter(id => (id !== 'babydragon' && (id !== 'nugget' || lavaOpen())) || BOOK.aliens[id]).map(id => ({ id, info: ALIEN_INFO[id], known: !!BOOK.aliens[id], n: BOOK.aliens[id] || 0, hp: KINDS[id].hp, hpText: KINDS[id].hpRange ? KINDS[id].hpRange.join('–') : KINDS[id].hp, where: id === 'babydragon' ? ['Anywhere, very rarely'] : alienPlaces(id) }));
+  const aliens = BOOK_ORDER.filter(id => (id !== 'babydragon' && id !== 'partyhat' && (id !== 'nugget' || lavaOpen())) || BOOK.aliens[id]).map(id => ({ id, info: ALIEN_INFO[id], known: !!BOOK.aliens[id], n: BOOK.aliens[id] || 0, hp: KINDS[id].hp, hpText: KINDS[id].hpRange ? KINDS[id].hpRange.join('–') : KINDS[id].hp, where: id === 'babydragon' ? ['Anywhere, very rarely'] : id === 'partyhat' ? ['Level 37, on New Year’s only'] : alienPlaces(id) }));
   const combos = Object.entries(BOOK.combos).map(([key, v]) => {
     const [a, b] = v.parents, A = KINDS[a], Bk = KINDS[b];
     return { key, combo: true, parents: v.parents, known: true, n: v.n, info: { name: v.name, hurt: 'Taps always work, plus whatever hurts either parent', does: `${aAn(ALIEN_INFO[a].name, true)} and ${aAn(ALIEN_INFO[b].name)} mixed together, with both of their powers.` },
@@ -5424,7 +5443,7 @@ const BOSS_HAT = { queen: [1, 18, -60, 1.3], cousin: [1, 18, -60, 1.2], king: [1
 function drawBoss(g) {
   drawBossBody(g);
   const b = S.boss;
-  if (!XMAS || !b || b.state === 'burrow' || b.state === 'dead') return;
+  if (!HATS || !b || b.state === 'burrow' || b.state === 'dead') return;
   const k = QS * (b.state === 'emerge' ? easeBack(clamp(b.t / 2, 0, 1)) : 1);
   const lift = b.kind === 'cousin' ? 46 + Math.sin(RT * 2.5) * 6 : b.kind === 'lizard' || b.kind === 'dragon' ? b.lift || 0 : 0;
   const x = (b.x - b.y) * 32, y = (b.x + b.y) * 16 - (b.hs || 0) * HZ - lift;
@@ -6939,8 +6958,11 @@ const KINDS = {
   boomer:    { hp: 5, spd: 0.8, size: 1.3, steal: 0.8, boom: true, fresh: true, col: ['#ff6b4a', '#e0503a'], name: 'boom beetles' }, // blows up, switching buildings off
   grower:    { hp: 4, spd: 0.6, size: 1.2, steal: 1.2, grows: true, fresh: true, col: ['#a6e85a', '#8fd14a'], name: 'gobblers' },     // gets bigger and tougher over time
   magpie:    { hp: 4, spd: 1.5, size: 1.1, steal: 3.5, magpie: true, fresh: true, col: ['#3a4a7a', '#2c3a66'], name: 'magpie bugs' },  // fast, and steals lots
+  // New Year secret, Level 37 only: a giant rainbow party hat that gobbles buildings and aliens, and every gulp makes it stronger
+  partyhat:  { hp: 10, spd: 0.55, size: 1.5, steal: 0, party: true, noKnight: true, col: ['#ff5d73'] },
 };
 const KIND_LINES = {
+  partyhat: ['cmd', 'What is that? A giant party hat with one eye and a huge mouth! It is gobbling everything in its path, and every gulp makes it stronger. Swords bounce off it, so tap it, zap it, and use confetti and fireworks. It takes ten hits!'],
   babydragon: ['kip', 'Wait, is that a baby dragon? It is so tiny! Quick, bonk it before it flies away!'],
   nugget: ['kip', 'Here they come! Volcano, Lava Monster, Living Chicken Nuggets! They take twelve hits, and everything can hurt them. Hurt ones get scared and run really fast.'],
   armor: ['eng', 'Careful, that one has a shell. Armoured critters need two bonks.'],
@@ -6973,7 +6995,7 @@ const KIND_LINES = {
 };
 // The secret baby dragon: about 1 alien in 275 (never in the tutorial, never twice in one level).
 // A player who has beaten all 28 kinds of alien in the Alien Book sees it more often: 1 in 150.
-const allAliensBeaten = () => { const b = BOOK || ensureBook(); return BOOK_ORDER.every(id => id === 'babydragon' || id === 'nugget' || b.aliens[id]); };
+const allAliensBeaten = () => { const b = BOOK || ensureBook(); return BOOK_ORDER.every(id => id === 'babydragon' || id === 'nugget' || id === 'partyhat' || b.aliens[id]); };
 const babyChance = () => allAliensBeaten() ? 1 / 150 : 1 / 275;
 function pickKind() {
   if (!LEVELS[S.level].tutorial && !S.babyHere && Math.random() < babyChance()) { S.babyHere = 1; return 'babydragon'; }
@@ -7190,6 +7212,7 @@ function updateCritters(dt) {
       }
     }
     if (K.rock && c.state !== 'emerge' && c.state !== 'bonked' && rockStep(c, dt, speed)) continue;
+    if (K.party && c.state !== 'emerge' && c.state !== 'bonked') { partyStep(c, dt, speed); continue; }
     if (c.state === 'emerge') { if (c.t > 0.7) { c.state = 'walk'; c.t = 0; } }
     else if (c.state === 'walk') {
       if (!tgt.b) { c.state = 'flee'; c.t = 0; continue; }
@@ -7234,6 +7257,7 @@ function updateCritters(dt) {
   }
   newBuildings(dt);
   xmasBuildings(dt);
+  if (NEWYEAR) nyBuildings(dt);
   if (LEVELS[S.level].earth) { S.cores = coresLeft(); earthTowers(dt); }
   // zappers
   for (const t of S.tiles) {
@@ -7420,6 +7444,187 @@ function presentAt(mx, my) {
   }
   return false;
 }
+// ---------------------------------------------------------------- New Year (Dec 31 and Jan 1)
+const NY_COLS = ['#ff5d73', '#ffd166', '#7be06a', '#5cc8ff', '#c9a7ff', '#ff9fe8', '#ffffff'];
+function nyLine(b) {
+  if (b === 'confetti') say('kip', 'A confetti launcher! Every few seconds it blasts confetti over the whole map. Every piece that hits an alien does one damage.', 'ny-confetti');
+  else if (b === 'party') say('kip', 'A party house! Six colonists live in it, and everyone nearby gets much happier. Listen to that music!', 'ny-party');
+  else if (b === 'fireworks') say('eng', 'A fireworks tower! It shoots fireworks at aliens, and the bang hurts every alien close by. It can even hit flying ones.', 'ny-fireworks');
+}
+const nyPrey = c => !c.gone && c.state !== 'bonked' && c.state !== 'emerge' && !phased(c);
+function nyBuildings(dt) {
+  const L = LEVELS[S.level];
+  // the countdown at the start of every level, then "Happy New Year!"
+  if (!L.tutorial && S.time < 16) {
+    const n = Math.floor(S.time - 1);
+    if (n >= 0 && n < 10 && S.nyTick !== n) { S.nyTick = n; sfx('tick'); }
+    if (S.time >= 11 && !S.nyHi) {
+      S.nyHi = 1; sfx('win');
+      say('cmd', 'Happy New Year, team! Everyone is wearing a party hat, and we have new party buildings to try.', 'ny-hi');
+    }
+  }
+  // the secret: a giant party hat on Level 37
+  if (L.name === 'Neptune: Supersonic Winds' && !S.partyHere && S.time > 45 && !S.won && spawnCritter('partyhat')) {
+    S.partyHere = 1;
+    crits[crits.length - 1].power = 0;
+    toast('🎉 Something big is coming out of a crater…', 'bad');
+  }
+  const boss = S.boss && !['dead', 'burrow', 'emerge'].includes(S.boss.state) ? S.boss : null;
+  S.nySaid = S.nySaid || {};
+  for (const t of S.tiles) {
+    if (!t.b || !B[t.b] || !B[t.b].ny) continue;
+    if (!S.nySaid[t.b]) { S.nySaid[t.b] = 1; nyLine(t.b); }
+    if (t.off > 0 || S.eff < 0.3) continue;
+    if (t.b === 'confetti') {
+      t.cd = (t.cd ?? 3) - dt * (t.frozen ? FROZEN : 1);
+      if (t.cd > 0) continue;
+      t.cd = 6; t.throw = 0.4;
+      const a = center(t);
+      for (const c of crits.filter(nyPrey)) { // one piece of confetti flies at every alien on the map
+        const to = critWorld(c);
+        fx.push({ kind: 'confetti', x: a.x, y: a.y - 26, x2: to.x, y2: to.y - 10, life: 0.9, max: 0.9, color: NY_COLS[Math.floor(Math.random() * NY_COLS.length)], spin: Math.random() * 6,
+          hit: () => { if (!nyPrey(c)) return; bonk(c, false, 1, false, 'ally'); } });
+      }
+      if (boss) { const w = bossWorld(); fx.push({ kind: 'confetti', x: a.x, y: a.y - 26, x2: w.x, y2: w.y - 40, life: 0.9, max: 0.9, color: '#ffd166', spin: 1, hit: () => hurtBoss(1) }); }
+      for (let i = 0; i < 26; i++) { // and the rest rains down all over the colony
+        const r = S.tiles[Math.floor(Math.random() * S.tiles.length)], w = center(r);
+        fx.push({ kind: 'confetti', x: a.x, y: a.y - 26, x2: w.x + (Math.random() - 0.5) * 30, y2: w.y + (Math.random() - 0.5) * 10, life: 0.8 + Math.random() * 0.6, max: 1.4, color: NY_COLS[i % NY_COLS.length], spin: Math.random() * 6 });
+      }
+      burst(a.x, a.y - 30, 14, NY_COLS, 1.2); sfx('pop');
+    } else if (t.b === 'fireworks') {
+      t.cd = (t.cd ?? 2) - dt * (t.frozen ? FROZEN : 1);
+      if (t.cd > 0) continue;
+      const x = t.gx + 0.5, y = t.gy + 0.5, dist = c => Math.hypot(c.x - x, c.y - y);
+      const prey = crits.filter(c => nyPrey(c) && dist(c) <= 5).sort((p, q) => dist(p) - dist(q))[0];
+      const a = center(t);
+      if (prey) {
+        const to = critWorld(prey), cx = prey.x, cy = prey.y, col = NY_COLS[Math.floor(Math.random() * 6)];
+        fx.push({ kind: 'firework', x: a.x, y: a.y - 40, x2: to.x, y2: to.y - 14, life: 0.8, max: 0.8, color: col, hit: () => {
+          for (const c of crits) if (nyPrey(c) && Math.hypot(c.x - cx, c.y - cy) <= 1.2) bonk(c, false, 2, false, 'ally');
+          burst(to.x, to.y - 14, 26, [col, '#ffffff', NY_COLS[(NY_COLS.indexOf(col) + 2) % 6]], 1.6);
+          fx.push({ kind: 'ring', x: to.x, y: to.y - 6, r: 6, vr: 70, life: 0.5, max: 0.5, color: col, big: true });
+          sfx('boom');
+        } });
+        t.cd = 5; t.throw = 0.4; sfx('whoosh');
+      } else if (boss && Math.hypot(boss.x - x, boss.y - y) <= 5.5) {
+        const w = bossWorld();
+        fx.push({ kind: 'firework', x: a.x, y: a.y - 40, x2: w.x, y2: w.y - 40, life: 0.8, max: 0.8, color: '#ffd166', hit: () => { hurtBoss(2); burst(w.x, w.y - 40, 26, NY_COLS, 1.6); sfx('boom'); } });
+        t.cd = 5; t.throw = 0.4; sfx('whoosh');
+      } else t.cd = 0.4;
+    }
+  }
+}
+// the Giant Party Hat: marches to the nearest building and gobbles it, and swallows any alien it bumps into
+function partyStep(c, dt, speed) {
+  for (const o of crits) if (o !== c && nyPrey(o) && !KINDS[o.kind || 'basic'].party && Math.hypot(o.x - c.x, o.y - c.y) < 0.6) {
+    o.gone = true; gobbled(c, null);
+  }
+  c.chomp = Math.max(0, (c.chomp || 0) - dt);
+  if (c.chew > 0) { c.chew -= dt; return; }
+  let tgt = S.tiles[c.ti];
+  if (!tgt || !tgt.b || tgt.b === 'zhouse' || tgt.b === 'pcore') {
+    let best = null, bd = 1e9;
+    for (const t of S.tiles) if (t.b && t.b !== 'zhouse' && t.b !== 'pcore') { const d = Math.hypot(t.gx + 0.5 - c.x, t.gy + 0.5 - c.y); if (d < bd) { bd = d; best = t; } }
+    if (!best) { c.state = 'walk'; return; }
+    tgt = best; c.ti = S.tiles.indexOf(best);
+  }
+  c.state = 'walk';
+  if (stepToward(c, tgt.gx + 0.5, tgt.gy + 0.5, speed * (1 + Math.min(c.power || 0, 8) * 0.05) * dt) < 0.3) {
+    const w = center(tgt), what = B[tgt.b].name;
+    tgt.b = null; tgt.off = 0;
+    burst(w.x, w.y - 10, 22, NY_COLS, 1.3); shake = RM ? 0 : 5; sfx('boom');
+    gobbled(c, what); c.chew = 1.4;
+  }
+}
+function gobbled(c, what) {
+  c.power = (c.power || 0) + 1; c.maxhp += 1; c.hp += 1; c.chomp = 0.5; dirty = true;
+  const p = critWorld(c);
+  fx.push({ kind: 'text', x: p.x, y: p.y - 60, text: `Gulp! Stronger! (${c.hp})`, life: 1.3, max: 1.3, color: '#ff9fe8' });
+  if (what) { if (!(S.time - (S.gulpT ?? -99) < 5)) { S.gulpT = S.time; toast(`The Giant Party Hat gobbled the ${what.toLowerCase()}!`, 'bad'); } say('kip', 'It ate a whole building! Every gulp makes it stronger. Hit it with everything we have!', 'party-gulp'); }
+  else say('kip', 'It gobbled up another alien! That made it stronger too.', 'party-gulp-alien');
+}
+function wonOrb(c) {
+  store.set('mmb-orb', 3); dirty = true;
+  const p = critWorld(c);
+  for (let i = 0; i < 3; i++) burst(p.x, p.y - 30, 30, NY_COLS, 1.8);
+  fx.push({ kind: 'text', x: p.x, y: p.y - 70, text: '🔮 SPACE ORB!', life: 2.5, max: 2.5, color: '#ff9fe8' });
+  sfx('win'); shake = RM ? 0 : 6;
+  toast('🔮 You won the Space Orb! Everything does ×2 damage for your next 3 levels.', 'good');
+  say('cmd', 'You beat the Giant Party Hat! It dropped a Space Orb. For your next three levels, everything we have does double damage!', 'orb-won', true);
+}
+// party hats: a striped rainbow cone with a fluffy pom-pom (same spot and size as a Santa hat)
+function partyHat(g, x, y, s, tilt = 0.25) {
+  g.save(); g.translate(x, y); g.rotate(tilt); g.scale(s, s);
+  g.beginPath(); g.moveTo(-7, 0); g.lineTo(1.5, -18); g.lineTo(7, 0); g.closePath();
+  g.save(); g.clip();
+  const cols = ['#ff5d73', '#ffd166', '#7be06a', '#5cc8ff', '#c9a7ff'];
+  for (let i = 0; i < 6; i++) { g.fillStyle = cols[i % 5]; g.fillRect(-8, -19 + i * 3.4, 16, 3.4); }
+  g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(2, -19, 6, 20);
+  g.restore();
+  ell(g, 0, 0.3, 7.4, 1.6, '#ffffff');
+  for (let i = 0; i < 5; i++) { const a = i * 1.26; ell(g, 1.5 + Math.cos(a) * 1.6, -18.5 + Math.sin(a) * 1.6, 1.6, 1.6, ['#ffd166', '#ff9fe8', '#ffffff'][i % 3]); }
+  g.restore();
+}
+function drawPartyMonster(g, c, k, walking) {
+  const pw = Math.min(c.power || 0, 10), s = k * (1 + pw * 0.07);
+  if (c.state !== 'bonked' && !c.book) {
+    const w = 34 * s;
+    g.fillStyle = 'rgba(20,14,43,0.85)'; g.fillRect(-w / 2, -50 * s, w, 4);
+    g.fillStyle = '#ff9fe8'; g.fillRect(-w / 2 + 1, -50 * s + 1, (w - 2) * clamp(c.hp / c.maxhp, 0, 1), 2);
+  }
+  const hop = walking ? Math.abs(Math.sin(c.t * 7 + c.seed)) * 4 : 0;
+  g.save(); g.scale(s * c.face, s); g.translate(0, -hop);
+  if (c.hit > 0) g.translate((Math.random() - 0.5) * 2, 0);
+  // the cone, with rainbow stripes going round it
+  g.beginPath(); g.moveTo(-13, 0); g.quadraticCurveTo(-6, -22, 2, -40); g.quadraticCurveTo(7, -20, 13, 0); g.closePath();
+  g.save(); g.clip();
+  for (let i = 0; i < 9; i++) { g.fillStyle = c.hit > 0 ? '#ffffff' : `hsl(${(i * 48 + RT * 60) % 360},90%,62%)`; g.beginPath(); g.moveTo(-16, -i * 5 + 4); g.lineTo(16, -i * 5 - 2); g.lineTo(16, -i * 5 - 7); g.lineTo(-16, -i * 5 - 1); g.closePath(); g.fill(); }
+  for (let i = 0; i < 8; i++) ell(g, ((i * 37) % 22) - 11, -6 - ((i * 13) % 26), 1.1, 1.1, '#ffffff'); // sprinkles
+  g.fillStyle = 'rgba(0,0,0,0.13)'; g.fillRect(4, -42, 12, 44);
+  g.restore();
+  ell(g, 0, 0.5, 13.5, 3, '#ffffff'); ell(g, 0, 1.2, 12, 1.6, '#e8dcff');
+  // pom-pom
+  for (let i = 0; i < 7; i++) { const a = i * 0.9 + RT * 2; ell(g, 2 + Math.cos(a) * 2.6, -41 + Math.sin(a) * 2.6, 2.6, 2.6, ['#ffd166', '#ff9fe8', '#ffffff', '#5cc8ff'][i % 4]); }
+  // one big eye
+  const angry = (c.power || 0) > 0;
+  ell(g, 1, -24, 6.4, 6.8, '#ffffff'); ell(g, 2.4, -23.4, 3.2, 3.6, '#2a1650'); ell(g, 3.4, -24.6, 1.1, 1.1, '#ffffff');
+  if (angry) { g.strokeStyle = '#2a1650'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-5, -32); g.lineTo(6, -29); g.stroke(); }
+  // a huge mouth that chomps
+  const open = c.chomp > 0 || c.chew > 0 ? 3 + Math.abs(Math.sin(RT * 18)) * 5 : 3 + Math.abs(Math.sin(c.t * 4)) * 2;
+  g.fillStyle = '#3a0f2a'; g.beginPath(); g.ellipse(1, -10, 9, open, 0, 0, Math.PI * 2); g.fill();
+  ell(g, 1, -10 + open * 0.5, 5, open * 0.4, '#ff6b81');
+  g.fillStyle = '#ffffff'; for (const tx of [-6, -2, 2, 6]) { poly(g, [[tx - 1.6, -10 - open + 0.5], [tx + 1.6, -10 - open + 0.5], [tx, -10 - open + 3.2]]); }
+  g.restore();
+}
+// the countdown at the start of every level, then fireworks and "Happy New Year!"
+function drawCountdown(g, W, H) {
+  if (!S || LEVELS[S.level].tutorial || S.time > 15 || S.time < 0.6) return;
+  g.save(); g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const cx = W / 2, cy = H * 0.34;
+  if (S.time < 11) {
+    const n = 10 - Math.max(0, Math.floor(S.time - 1)), f = (S.time - 1) % 1, sz = 96 * (1.25 - Math.min(f, 0.5) * 0.5);
+    if (S.time < 1) { g.font = '700 30px Fredoka, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillText('Countdown to the New Year!', cx, cy); g.restore(); return; }
+    g.globalAlpha = 1 - Math.max(0, f - 0.7) * 2;
+    g.font = `700 ${sz}px Fredoka, sans-serif`; g.lineWidth = 8; g.strokeStyle = 'rgba(42,22,80,0.8)'; g.strokeText(n, cx, cy);
+    g.fillStyle = NY_COLS[n % 6]; g.fillText(n, cx, cy);
+  } else {
+    const t = S.time - 11, a = Math.min(1, t * 3) * Math.min(1, (15 - S.time) * 1.5);
+    g.globalAlpha = a;
+    for (let i = 0; i < 7; i++) { // fireworks bursting in the sky
+      const bt = (t * 1.3 + i * 0.37) % 1, bx = W * (0.15 + ((i * 0.37) % 0.7)), by = H * (0.12 + ((i * 0.23) % 0.25)), r = 20 + bt * 70;
+      for (let j = 0; j < 14; j++) { const an = j / 14 * Math.PI * 2; g.fillStyle = NY_COLS[(i + j) % 6]; g.globalAlpha = a * (1 - bt); g.beginPath(); g.arc(bx + Math.cos(an) * r, by + Math.sin(an) * r, 3, 0, Math.PI * 2); g.fill(); }
+    }
+    g.globalAlpha = a;
+    const wob = Math.sin(RT * 6) * 0.05, sz = Math.min(64, W / 11);
+    g.translate(cx, cy); g.rotate(wob);
+    g.font = `700 ${sz}px Fredoka, sans-serif`; g.lineWidth = 8; g.strokeStyle = 'rgba(42,22,80,0.85)'; g.strokeText('HAPPY NEW YEAR!', 0, 0);
+    const grd = g.createLinearGradient(-sz * 4, 0, sz * 4, 0); NY_COLS.slice(0, 6).forEach((col, i) => grd.addColorStop(i / 5, col));
+    g.fillStyle = grd; g.fillText('HAPPY NEW YEAR!', 0, 0);
+    g.font = `600 ${sz * 0.4}px Fredoka, sans-serif`; g.fillStyle = '#ffffff'; g.fillText('🎉 🎆 🥳 🎆 🎉', 0, sz * 0.85);
+  }
+  g.restore();
+}
 function drawPresents(g) {
   for (const q of S.presents || []) {
     const t = S.tiles[q.ti]; if (!t) continue;
@@ -7506,7 +7711,7 @@ function earthTowers(dt) {
   }
 }
 // a church doubles all damage; at Christmas a nativity scene counts as one more church (both: triple)
-const dmgMul = () => !S ? 1 : 1 + (S.tiles.some(t => t.b === 'church') ? 1 : 0) + (S.tiles.some(t => t.b === 'nativity') ? 1 : 0);
+const dmgMul = () => !S ? 1 : (1 + (S.tiles.some(t => t.b === 'church') ? 1 : 0) + (S.tiles.some(t => t.b === 'nativity') ? 1 : 0)) * (S.orbOn ? 2 : 1);
 const phased = c => KINDS[c.kind || 'basic'].phase && ((c.t + c.seed * 3) % 6) > 4.2;
 const zapProof = c => { const K = KINDS[c.kind || 'basic']; return phased(c) || K.immune || K.icy || K.spider || (K.lizard && !(c.fly > 0)); };
 function bonk(c, zapped = false, dmg = 1, knight = false, src = '') {
@@ -7603,6 +7808,7 @@ function bonk(c, zapped = false, dmg = 1, knight = false, src = '') {
   c.state = 'bonked'; c.t = 0;
   bookAlien(c);
   if (c.kind === 'babydragon') foundBabyDragon();
+  if (c.kind === 'partyhat') wonOrb(c);
   if (KINDS[c.kind || 'basic'].splits) {
     const home = critTile(c);
     for (let i = 0; i < 2; i++) if (spawnCritter('splitling', home)) { const n = crits[crits.length - 1]; n.x = c.x + (i ? 0.3 : -0.3); n.y = c.y; n.state = 'walk'; }
@@ -7934,7 +8140,7 @@ function updateFX(dt, simDt) {
     if (p.kind === 'puff') { p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.grow * dt; p.vy *= 0.99; }
     else if (p.kind === 'dot') { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g || 0) * dt; p.vx *= 0.98; }
     else if (p.kind === 'ring') { p.r += (p.big ? 120 : 50) * dt; }
-    else if (p.kind === 'shot' || p.kind === 'fire') { if (p.life <= dt && !p.done) { p.done = true; if (p.hit) p.hit(); } }
+    else if (p.kind === 'shot' || p.kind === 'fire' || p.kind === 'confetti' || p.kind === 'firework') { if (p.life <= dt && !p.done) { p.done = true; if (p.hit) p.hit(); } }
     else if (p.kind === 'drone') {
       const k = 1 - p.life / p.max;
       p.x = lerp(p.x0, p.x2, k); p.y = lerp(p.y0, p.y2, k) - Math.sin(k * Math.PI) * 30;
@@ -8666,6 +8872,47 @@ const DRAW = {
     g.restore();
     ell(g, 2, -5, 2.6, 2.6, '#ffd166');
   },
+  confetti(g, T, v, t) { // a confetti cannon on a striped base, puffing confetti
+    shadow(g, 15, 7);
+    isoBox(g, 0, 3, 12, 6, 6, '#ff9fe8', '#e06cc0', '#b8509c');
+    const fire = t && t.throw > 0 ? t.throw / 0.4 : 0;
+    g.save(); g.translate(0, -6); g.rotate(-0.6 - fire * 0.25);
+    g.fillStyle = '#5a4a8a'; g.fillRect(-4, -22, 8, 22);
+    for (let i = 0; i < 4; i++) { g.fillStyle = ['#ff5d73', '#ffd166', '#7be06a', '#5cc8ff'][i]; g.fillRect(-4, -20 + i * 5, 8, 2); }
+    ell(g, 0, -22, 5, 2.2, '#3a2a5a');
+    g.restore();
+    for (let i = 0; i < 6; i++) { const a = T * 2 + i + v * 7, y = -26 - ((T * 18 + i * 9) % 22); g.fillStyle = NY_COLS[i]; g.save(); g.translate(-12 + i * 5 + Math.sin(a) * 2, y); g.rotate(a); g.fillRect(-1.3, -0.8, 2.6, 1.6); g.restore(); }
+  },
+  party(g, T, v) { // a party house: balloons, streamers and a spinning disco ball
+    shadow(g, 18, 8);
+    isoBox(g, 0, 2, 15, 7.5, 13, '#7a4dff', '#6a3ff0', '#5530c8');
+    g.fillStyle = '#ff5dd6'; poly(g, [[-16, -12], [0, -28], [0, -20], [-16, -5]]); g.fillStyle = '#d94ab8'; poly(g, [[0, -28], [16, -12], [16, -5], [0, -20]]);
+    const beat = Math.floor(T * 2.2 + v * 4) % 4;
+    for (const [x, y, i] of [[-11, -2, 0], [-5, -5, 1], [5, -5, 2], [11, -2, 3]]) ell(g, x, y, 2, 2.2, i === beat ? '#ffffff' : NY_COLS[i]);
+    g.fillStyle = '#2a1650'; poly(g, [[-3, 2], [-3, -6], [2, -8], [2, 0]]);
+    g.strokeStyle = '#ffd166'; g.lineWidth = 1; g.beginPath(); g.moveTo(-15, -8); g.quadraticCurveTo(-8, -3, 0, -11); g.quadraticCurveTo(8, -3, 15, -8); g.stroke();
+    g.strokeStyle = '#c9cee8'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, -28); g.lineTo(0, -33); g.stroke();
+    ell(g, 0, -36, 4, 4, '#dfe6ff');
+    for (let i = 0; i < 4; i++) ell(g, Math.cos(T * 3 + i * 1.6) * 2.4, -36 + Math.sin(i * 2.1) * 2, 0.9, 0.9, NY_COLS[(i + beat) % 6]);
+    for (const [bx, col, ph] of [[-15, '#ff5d73', 0], [-19, '#ffd166', 1.3], [17, '#5cc8ff', 2.1]]) {
+      const by = -30 + Math.sin(T * 1.8 + ph + v * 3) * 2;
+      g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(bx * 0.75, -8); g.lineTo(bx, by + 4); g.stroke();
+      ell(g, bx, by, 3.4, 4, col); ell(g, bx - 1, by - 1.4, 0.9, 1.2, 'rgba(255,255,255,0.6)');
+    }
+  },
+  fireworks(g, T, v, t) { // a launch tower full of fireworks rockets
+    shadow(g, 14, 6);
+    isoBox(g, 0, 3, 11, 5.5, 5, '#3a2a6a', '#2a1f55', '#1f1640');
+    g.fillStyle = '#4a3a8a'; g.fillRect(-7, -30, 14, 30); g.fillStyle = '#3a2d70'; g.fillRect(0, -30, 7, 30);
+    for (const y of [-26, -18, -10]) { g.fillStyle = '#ffd166'; g.fillRect(-7, y, 14, 1.5); }
+    const fire = t && t.throw > 0 ? t.throw / 0.4 : 0;
+    [[-4, '#ff5d73'], [0, '#5cc8ff'], [4, '#7be06a']].forEach(([x, col], i) => {
+      if (fire > 0 && i === 1) return;
+      g.fillStyle = col; g.fillRect(x - 1.4, -40, 2.8, 10); g.fillStyle = '#ffffff'; poly(g, [[x - 1.6, -40], [x + 1.6, -40], [x, -44]]);
+    });
+    const sp = 0.5 + 0.5 * Math.sin(T * 9 + v * 5);
+    ell(g, 0, -46, 2 + sp * 2, 2 + sp * 2, `rgba(255,209,102,${0.3 + sp * 0.4})`);
+  },
   sleigh(g, T, v, t) { // Santa's sleigh, parked on a snowy pad (empty while it is out delivering)
     shadow(g, 22, 10);
     ell(g, 0, 0, 24, 11, '#e8f0fb'); ell(g, 0, -1, 20, 8.5, '#f6f9ff');
@@ -9029,6 +9276,7 @@ function drawColonists(g, t, front) {
     ell(g, x, y + 0.5, 2.6, 1.1, 'rgba(70,16,24,0.25)');
     ell(g, x, y - 3.5 - bob, 2.6, 3.4, '#ffffff');
     ell(g, x + dir * 1, y - 4.6 - bob, 1.5, 1.1, '#ff9b54');
+    if (NEWYEAR) partyHat(g, x, y - 6.4 - bob, 0.17, 0.15 * dir);
   }
 }
 
@@ -9948,6 +10196,7 @@ function drawCop(g, k) {
   ell(g, 0.4, by - 6, 3, 3.1, '#ffd7b8');
   g.fillStyle = '#1a2a5a'; g.fillRect(-3.2, by - 9.5, 6.6, 2.6); g.fillRect(-1, by - 7.2, 5.2, 1);
   ell(g, 0.2, by - 9.4, 1, 0.8, '#ffd166');
+  if (NEWYEAR) partyHat(g, 0.2, by - 9.8, 0.28, 0.1);
   ell(g, 1.6, by - 6, 0.6, 0.7, '#1a1238');
   const ang = k.swing > 0 ? -1.4 + (1 - k.swing / 0.25) * 2.4 : k.state === 'fight' ? -1.2 : -0.3;
   g.save(); g.translate(3.4, by + 0.5); g.rotate(ang);
@@ -9988,6 +10237,7 @@ function drawKnight(g, k) {
   ell(g, 0.4, by - 6, 3.2, 3.3, steel);
   g.fillStyle = '#2a2550'; g.fillRect(0.6, by - 6.6, 3, 1.1);
   g.fillStyle = '#ff6b81'; poly(g, [[-0.6, by - 9], [-4.5, by - 10.5 + Math.sin(RT * 6 + k.seed)], [-3.5, by - 7.5]]);
+  if (NEWYEAR) partyHat(g, 0.4, by - 8.6, 0.3, 0.1);
   // sword: raised, then swung down
   const ang = k.swing > 0 ? -1.4 + (1 - k.swing / 0.25) * 2.4 : k.state === 'fight' ? -1.2 : -0.5;
   g.save(); g.translate(3.4, by + 0.5); g.rotate(ang);
@@ -10035,6 +10285,7 @@ function drawCritterBody(g, c) {
   g.save(); g.translate(p.x, p.y); g.globalAlpha = alpha;
   ell(g, 0, 1, 7 * k, 2.6 * k, 'rgba(70,16,24,0.25)');
   if (K.baby) { drawBabyDragon(g, c, k); g.restore(); return; }
+  if (K.party) { drawPartyMonster(g, c, k, walking); g.restore(); return; }
   if (K.octo) { drawOcto(g, c, k, walking); g.restore(); return; }
   if (K.nugget) { drawNugget(g, c, k, walking); g.restore(); return; }
   if (K.splits || c.kind === 'splitling' || K.phase || K.healer || K.fresh) { drawNewAlien(g, c, k * (1 + (c.grown || 0) * 0.22), walking, K); g.restore(); return; }
@@ -10100,6 +10351,7 @@ function drawCritterBody(g, c) {
 // Christmas: a Santa hat on every alien. Each kind's hat spot [x, y, size, tilt] is in the alien's own
 // units (feet at 0, 0, facing right), so the hat follows it around and flips when it turns.
 function santaHat(g, x, y, s, tilt = 0.25) {
+  if (NEWYEAR) return partyHat(g, x, y, s, tilt);
   g.save(); g.translate(x, y); g.rotate(tilt); g.scale(s, s);
   g.fillStyle = '#e0303c'; g.beginPath(); g.moveTo(-7, 0); g.quadraticCurveTo(-3, -13, 9, -14); g.quadraticCurveTo(4, -8, 7, 0); g.closePath(); g.fill();
   g.fillStyle = 'rgba(0,0,0,0.12)'; g.beginPath(); g.moveTo(2, 0); g.quadraticCurveTo(4, -8, 9, -14); g.quadraticCurveTo(4, -6, 7, 0); g.closePath(); g.fill();
@@ -10114,9 +10366,9 @@ const HAT = {
 };
 function drawCritter(g, c) {
   drawCritterBody(g, c);
-  if (!XMAS || c.state === 'bonked' || c.gone) return;
+  if (!HATS || c.state === 'bonked' || c.gone) return;
   const K = KINDS[c.kind || 'basic'];
-  if (K.combo || phased(c)) return; // a combo alien gets its hat from the parent it is drawn as
+  if (K.combo || K.party || phased(c)) return; // a combo alien gets its hat from the parent it is drawn as
   const p = critWorld(c);
   let k = K.size * (c.state === 'emerge' ? easeBack(clamp(c.t / 0.7, 0, 1)) : 1);
   const walking = c.state === 'walk' || c.state === 'flee';
@@ -10237,6 +10489,15 @@ function drawFX(g) {
         ell(g, x, y, 7.5, 7.5, '#ff6a2a'); ell(g, x, y, 4.5, 4.5, '#ffd166'); ell(g, x - 1, y - 1, 2, 2, '#ffffff');
       } else if (p.snow) { ell(g, x, y, 4.6, 4.6, '#ffffff'); ell(g, x + 1, y + 1, 2.6, 2.6, '#dff2ff'); }
       else { ell(g, x, y, 3.2, 3.2, p.color); ell(g, x - 0.6, y - 0.6, 1.3, 1.3, '#ffffff'); }
+    }
+    else if (p.kind === 'confetti') {
+      const k = 1 - a, x = lerp(p.x, p.x2, k), y = lerp(p.y, p.y2, k) - Math.sin(k * Math.PI) * 60;
+      g.save(); g.translate(x, y); g.rotate(p.spin + k * 12); g.fillStyle = p.color; g.fillRect(-2.2, -1.2, 4.4, 2.4); g.restore();
+    }
+    else if (p.kind === 'firework') {
+      const k = 1 - a, h = 110, x = lerp(p.x, p.x2, k), y = lerp(p.y, p.y2, k) - Math.sin(k * Math.PI) * h;
+      for (let i = 1; i <= 5; i++) { const kk = Math.max(0, k - i * 0.035); ell(g, lerp(p.x, p.x2, kk) + (Math.random() - 0.5) * 2, lerp(p.y, p.y2, kk) - Math.sin(kk * Math.PI) * h, 2.6 - i * 0.4, 2.6 - i * 0.4, i % 2 ? '#ffd166' : '#ffffff'); }
+      ell(g, x, y, 3, 3, p.color); ell(g, x, y, 1.4, 1.4, '#ffffff');
     }
     else if (p.kind === 'drone') {
       ell(g, p.x, p.y, 3.5, 2.6, '#ffd166'); ell(g, p.x + 0.8, p.y - 0.3, 1, 1, '#1a1238');
@@ -10667,6 +10928,7 @@ function render() {
   drawFX(ctx);
   if (surf) { drawPresents(ctx); drawSaucer(ctx); drawVell(ctx); drawClouds(ctx); drawComets(ctx); drawMeteors(ctx); drawSleighFly(ctx); if (LEVELS[S.level].bonus) drawGlorp(ctx); }
   if (xmasSnow() && S.view !== 'under') drawSnow(ctx, W, H);
+  if (NEWYEAR) drawCountdown(ctx, W, H);
   if (S.storm > 0 && S.view !== 'under') {
     const a = clamp(Math.min(S.storm, 22 - S.storm) / 3, 0, 1);
     ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -10900,6 +11162,7 @@ function updateUI() {
   if (L.dayNight) { const ph = S.clock % (DAY + NIGHT); when = S.night ? ` · Night (${Math.ceil(DAY + NIGHT - ph)}s)` : ` · Day (${Math.ceil(DAY - ph)}s)`; }
   if (S.storm > 0) when += ' · Dust storm';
   $('#lvl-eyebrow').textContent = `${lvlName(S.level)} · Sol ${Math.floor(S.time / 10) + 1}${when}`;
+  { const oc = $('#orb-chip'), n = +store.get('mmb-orb', 0) || 0; oc.hidden = !S.orbOn; if (S.orbOn) { oc.textContent = `🔮 ×2 damage`; oc.title = `Space Orb: everything does double damage. ${n} level${n === 1 ? '' : 's'} left, counting this one.`; } }
   { const clk = $('#lvl-clock'), lim = timeLimit(S.level), left = clockLeft();
     clk.hidden = !lim || S.won;
     if (lim && !S.won) { clk.textContent = '⏰ ' + clockText(left); clk.className = left <= 60 ? 'crit' : left <= 120 ? 'low' : ''; clk.title = 'Time left to finish this level'; } }
@@ -10988,6 +11251,7 @@ function showTitle() {
     <span class="eyebrow">A tiny terraforming game</span>
     <h1><span class="m">Make Mars</span><br><span class="b">Blue</span></h1>
     <p>Turn a frozen, rusty desert into a world with lakes, clouds and life, one tile at a time.</p>
+    ${NEWYEAR ? '<p class="xmas-note ny-note">🎉 <b>New Year’s update!</b> Party hats on everyone, a countdown at the start of every level, confetti launchers, party houses and fireworks towers. And something strange is waiting on Level 37…</p>' : ''}
     ${XMAS ? '<p class="xmas-note">🎄 <b>Christmas update!</b> Snow everywhere (build giant ovens!), Christmas buildings, and Santa hats on every alien.</p>' : ''}
     <div class="how">
       <div><b>Build</b>Pick a building, click a tile.</div>
@@ -11238,6 +11502,7 @@ function startLevel(li, brief = true) {
   if (LEVELS[li].mixup) applyMix(1 + Math.floor(Math.random() * 2e9));
   S = newState(li);
   if (LEVELS[li].mixup) S.mixSeed = LEVELS[li].mixSeed;
+  if (!LEVELS[li].tutorial && (+store.get('mmb-orb', 0) || 0) > 0) S.orbOn = true;
   // carried research reshapes the world straight away
   if (!LEVELS[li].under) {
     if (hasTech('reclaim')) growMap();
@@ -11315,7 +11580,7 @@ function assignVoices() {
 }
 
 // Every scripted line is pre-recorded with a neural voice (tools/make_voices.py writes audio/voice/<key>.mp3).
-const VOICE_CLIPS = new Set(/*VOICE_CLIPS*/'001b7ab6 0058240c 00992d65 009f4701 00bb6209 00d17e67 00d644cf 00dabfb6 00f174a9 011c8098 0191842a 01b054cc 021a7c1b 0250fa1b 02610b12 02610d9c 02a1c81f 02a8f282 02fa19d3 030a7f96 038f52f1 03ca4b72 04274c70 043eaa72 04dd6e85 052e0102 05498a7d 05e495b0 05eb28cb 06075329 0625abf9 064185af 06602666 068a1274 068dd0b3 06a2ace1 06b8a8b7 06c63dbf 06dcce1b 06e150f9 06e3e69e 071f47c3 072a6353 0732c7bd 07e9d382 07f18a09 081fadbc 082ae736 085b1570 08645ff8 09033633 095e8697 09d014b8 09f4efea 0a01a313 0a273192 0a3b6308 0a3e2be9 0a6975b9 0a92380d 0a938044 0ac23f1b 0aed9b59 0b1c87ac 0b3398d9 0ba7f09d 0bb14d14 0bcda11f 0c05b8dd 0c33d6e1 0c594a15 0c5cf89e 0c82820d 0c9c1e77 0d0cda38 0d5b7cb1 0d9b5e6f 0da086cf 0dfbab82 0ef97e84 0f5e67f5 0f9d9a55 0fc77d48 0fd54492 0fd5b47b 104bb7ba 1075e5a4 108c93be 1097c905 10a76668 10e5be86 11400aaa 11479d99 11f40e2c 12e3043e 12eb0373 1329ea55 1331cada 133c13a6 13713eb9 13adf42b 13c7f07c 13dd5ef6 13e2d8ff 143d51b6 14443303 148e9d2e 14df85c0 14e62512 1515b2c3 152547a6 153b4a48 158473ac 158ff1cc 15d616f2 15e651b8 160d88cc 169436b0 16aed961 16e5dfc6 172f0e97 174aad1a 17b76b15 17c35d32 182a5a90 18465b88 18620260 1898b7ff 18c32dc3 18d94617 190f8874 191a66d4 199300de 19a57fd4 19b12353 19bcfabb 19ce90f8 19d57ccf 19dd2af4 19f04f62 19fd1dae 1a5d4b5b 1a73deff 1abfe6b0 1aebaf1f 1b572f3a 1bb58cc5 1bc946da 1bca980b 1bd330d0 1be26710 1c2a8284 1d2363f8 1e261bbc 1e3bc430 1e8d27c9 1e97249a 1ea5ac72 1ec6befa 1f40a8ac 1f68eadf 1f6bc700 1f6dbb97 2019a31a 20262f09 2078c341 212448d4 2174fd19 2212d13e 22432c2a 224bb053 22586686 22b95332 22c96318 22dc1977 22dfe065 231440de 231d8460 2341f3c5 235e1bd1 235ed52f 238a33d7 23c80e45 23ed68d8 242204ab 243b00c3 24514fab 245d9643 25393e9f 256cca42 258c0b73 25ba9aba 25cd6623 25e31980 260be19d 262c9f53 2631b903 2635205e 2636caf8 2638cdf0 26434b54 269d6a0a 26e7cbc5 270a58b3 2750a067 278c00d9 2837bb0c 290b0f40 291999c7 293c4750 29cba8da 2a38d28d 2aa2610b 2ac018ed 2ac797ae 2b0056e6 2b71b694 2b732c7f 2b8059e0 2c0684b8 2c0f94f0 2c8f8b73 2ccc105c 2cd98069 2d12a696 2d12c925 2d167df6 2d4236e0 2d875e56 2df75f43 2e30c278 2e3feb97 2e5c16db 2f8a9231 2f8ab1a6 30442443 3075d65f 30a99f14 30acefdd 30c88a70 30cb6362 30dc372b 317b5667 31c4bef1 31d22739 320b0f7a 3212792b 325707a5 325c2975 32e68b8d 330d177f 3337bc9a 334078da 334358e9 3466711a 34771892 347f2275 34975786 349e917d 34b3668a 34d349b4 34de7d77 34f107c0 3508a435 351fbd71 353c8fab 35438afe 35a97171 3623e560 3626bfee 3654501f 365f8af1 36977c46 36d6cdfc 36e9e12e 36f30872 36f7cfab 3729f259 37845349 37c5f42b 37fa92e9 382c6884 3836a2d0 385079cb 3880c0e7 38ab3d83 38c29758 38f2ba2d 38fcc81d 39092a13 393eb8bd 39a98cd8 39ac3311 39fbcbbc 3a049a30 3a1b1737 3a227cef 3a2a3dd2 3a626771 3a6e835f 3a78d6b5 3ac5b40e 3ad46690 3b49c630 3c027697 3c512846 3c689fbd 3ca2a321 3cb15341 3cc630ac 3cee32ac 3d00fcfa 3d029e83 3d097221 3d0f9bb3 3d245ec0 3d41d11d 3d64e1d8 3d69b063 3d981c71 3d9f7dba 3db0af83 3dcd9e8c 3e288819 3e522223 3e783921 3f1873e2 3f970f04 3faa6fa4 3fbe297f 3ff96ab1 400a3a07 40239366 409fc0d7 40a8711f 40c7849e 40e91fdc 40ec22c0 42075b71 42166813 426ed3db 4280a778 429c3774 42bbdd55 4320630f 43461594 434b1085 4380759e 43ccc37b 44700db2 4471988e 448f9053 44a1de24 44b9eb2a 4534d2ed 45636b57 4587e8fc 45b30120 45c259fe 45c4c0d5 45d7c169 4615137e 46168059 463d12bf 465ae406 465dc590 467c1a03 468c1dc2 4696df20 46ae4ea6 46daebf2 4761fedd 47a01830 47f34f3d 480dc0f6 4840dbbd 488637dd 48b2ba7a 48d3b6ef 48f59d1c 491b0201 492a5a38 49e42d70 49e81f41 4a840114 4a98f022 4aa7489d 4af64ac2 4b62a538 4b6b2f6d 4b983c1d 4b9890ea 4bbf5662 4c3256ca 4c97350c 4cb2e8af 4cb74cda 4d378904 4daf56e3 4e575524 4e60f300 4ecb63fb 4faedbe9 4fc617c5 50116eea 50215999 502882ca 5033e388 505d2181 508a5570 50900281 5095fe75 50ab7adc 51218f66 518c71ea 5199f095 51a5c1d2 51aaff27 51c8c83d 52170bf3 521fd829 5258e219 528a8bcd 528abda2 528f735f 52b94595 5311d391 531550fe 53481673 5365dbc8 53789086 53b338b0 53e9d19c 5472dd4d 54738ed0 5477ba0c 550bd446 552d14da 5540022a 555236a1 5598b671 55a248b0 56339282 563fc364 5641cbc8 56502331 5681770d 56932f6a 569f6ce7 56eebfbb 570313a4 57156cc3 5742211c 5744a1df 57822802 5804eb16 581a7c01 58a66ef9 58c19200 58f21390 58fc90dd 593f1e7a 59461109 59d6a190 59e35af8 59f3d102 5a0049d9 5a65acdd 5a79b588 5a7be0e7 5a8f7ec7 5a9acd83 5ac28b38 5b11f8b8 5b29e746 5b4e7f34 5b605ff5 5b6c32b5 5b8d10cb 5b94a851 5b9890cc 5bb38e7c 5bd15a39 5bf08dd4 5c3c23c1 5c486613 5c95cb91 5cc87cd6 5cfc89b4 5d0db244 5d255f48 5d375a65 5d4b89eb 5d5c0d57 5da606fb 5da65827 5ddbade0 5df8d089 5e2ae372 5e2c6680 5e369796 5e5c043a 5e7aea23 5ed638c9 5f1cf634 5f4de577 5f789523 5f9b26c3 5faf64ee 5fb8d9d7 5fcb5567 5fec72b2 5ff04c80 600544c7 60144cc1 602279ef 6046cfa9 608cf92e 60b858de 60cd53e0 60e25ebf 60fc803b 610f7b2d 611c5aca 614d1e53 6177d955 61907eff 61c004ff 61dbdbbc 61df2e03 628f06bc 62cbbd6e 62ea7eee 62ff802a 63407f03 63b15a97 63bed161 63c78b92 6415c071 644f3086 6463b826 6496f543 64cb995b 64e04f7f 64ec0701 6527de87 6540e489 654f86d3 6556dbce 65698d37 657cd9d8 65876fef 6592bfb1 65b781d1 6658417e 665bf203 666c2836 666fe626 668270b6 66a5fbaf 66c95ee9 66d5da93 66df857e 671f5d5f 6735619a 67bc9c3a 67be6d51 67d90521 686dc348 6884fd9c 68c0862a 68ecfd5d 6915055d 6918ef7c 692ba820 69409f62 69605eb6 69910a99 69a1d5c5 69e3494a 69e49634 69eba331 6a187c31 6a2cbee6 6a376a68 6a63922f 6a986bf5 6ad137a8 6b4736a6 6b8709b4 6b946d55 6bd41cbc 6c30f428 6cec85ae 6d03b059 6d2b5a7b 6d2fbf10 6d4a394e 6d521243 6d793f09 6d8933a2 6d8a77e3 6d9409f5 6dbb267c 6e02103b 6f04a02b 6f4aacd7 6f649d50 6f723cdd 6f733557 6f8a37f9 6f9d6822 6faf3e04 6fd1527e 70319bb5 70349e35 70889a7f 7090a6f6 70ef6118 710cc6be 71219925 71878520 71c2f517 71c4976c 7208a517 7224e698 7301527c 7344795b 738b1eca 73a800c4 73a92909 73ed37e3 73fb801d 742b0766 74470192 748d3907 74b7691f 74cd7519 74ffa1fb 750f794b 757394d3 75790582 760a097c 761171c5 761f4d2b 7636773e 764f044f 7664ba28 767ef75c 76858307 769a0fc9 77454f28 7745b777 776c07c6 7788a317 7794c923 779d4a70 77a911a5 78264157 7837b257 785c9c14 789ebf12 78b18da1 78b281a4 793bba59 79524ea0 79ad7ccc 79fe0b9e 7a3c5add 7a3ca3b3 7a3e6261 7a4aa7db 7ace35c2 7b30d29e 7b4aa8fa 7b4f0e3f 7b8fe686 7ba49dc9 7cc4e0a9 7cc90c76 7cd99413 7d6850ec 7d7df743 7dbb54c6 7de59d3b 7dfc2c27 7e3d0006 7e465ba3 7f3dbe71 7f3e0f47 7f526f05 7f899244 805ea53e 806aa390 8094c667 810007fb 81781e3e 819d4d95 819d9083 82448b61 82961ece 82c27015 82f3b78d 833fe2a5 8364b030 8382ef77 838f0024 8393b8df 83d7899b 83ff31b7 8407c711 84989456 84f4760a 85078d30 8517b105 856d34f6 8588aa9e 859101f7 85c90490 862ce317 8636e9cd 8638490b 8657f8c2 86587ccf 86737971 869b1cec 874d27a3 87636f3e 8772983a 87814dbc 8796f0db 883ccef6 884dfba3 886df8bb 88755faf 88922e7d 88d46cc2 88e66a24 88f2f69d 89002816 890ff6e7 8910fd0b 893c6180 89433fbb 896dfa6a 89d13c55 89e9c091 8a286a1d 8a709730 8a77aa56 8a787fd6 8a9c604c 8ad95f98 8af7e74d 8b05cc8e 8b8bdc7a 8b94a7fe 8c1dfc46 8c3b6370 8c4d86a4 8c63caf1 8c65f76d 8c90c165 8ca1d89d 8cb8f1f1 8d2c2a3e 8d3951b1 8d92f6c0 8d962b86 8de4b162 8e2fcde9 8e6af2c4 8e708bce 8efcd034 8f7adffb 8f98ee63 9005a0e9 9007db86 909d18ac 90ed4e67 9107f0cc 911a18a9 915a566f 916e3e57 91a4f8e6 91c08f68 91e43e61 92562698 929a1361 92b818df 933ae15c 9344e33e 93a8e8f2 93e93df3 9439fdfb 943c33d7 9469484c 946f5125 948e6bca 94ad3bd3 9530f060 95410ed1 9597d21e 9599dd43 963f2c7e 965c2374 966dd059 967a76e4 967fe7e2 96b624cf 972b45ed 972b9bba 9737c37d 973deef8 97dacf1c 97df0889 97fee95b 98491001 98592ff6 98ba9268 98bf4815 98df24cc 990c2852 99187467 992e0b59 9963b74b 998ca151 99ace02c 99aee01f 99d674bb 9a0a3779 9a17dfe6 9a211927 9a22a375 9a359d9f 9a47f6a4 9a730ed7 9ad8d525 9b028ef8 9b054f94 9b4f1ee4 9b5118a1 9b646edd 9b81ca2a 9bad23e5 9c31c06a 9c5eeff9 9ca57709 9caf9f2c 9cb181d2 9cdc007a 9d0d9f27 9d22f9c4 9d262032 9d3dc32f 9d3e3e58 9d5540f6 9d5e7412 9d6ce3f9 9d7a1137 9db0cc12 9dc4c374 9dc7a0e8 9e14341c 9e43da12 9e563fed 9eb200b5 9ebbd8fd 9efc45ad 9fe1a062 9ff266a9 a06d9708 a07e771b a0fceeca a1737ded a1748250 a1f9a4f8 a2413960 a260a4f5 a3308c35 a3a26592 a3e40589 a3e48c35 a403ebc2 a40669dc a42066c4 a43b4a27 a4c4fea4 a52e8425 a561d271 a5acc6dc a5c496d1 a5d721bc a6777e8e a692a1b5 a698e1a4 a6b9d9dd a71010c0 a72fb8b8 a7c3604f a7e99e36 a8678a34 a8e7a2ee a93548ba a93818ae a967cfab a9998778 a9c26c4c aa88eede aa916e99 ab057a47 ab13bb98 ab22f3d4 ab37234e ab7f12b1 ab821971 abbdb235 abc24b6e ac2ec8d5 ac519962 ac5e0d8b acd7fd9e acfa49dc ad207632 ad30e757 ad47eb64 ad5052db ad66d05e ad70ea5b add4d7ce ae011302 ae1c65a0 ae60c912 ae847e6a aea4038c aec5c475 aed10dbb aef7f263 af0e380d af308bdb af366807 af87f81f afbd76a6 afebc14f b0076331 b014fba3 b03c0124 b0d32200 b114a3e3 b17bbfff b1b0ace0 b2382db9 b28cf191 b2968a4e b2b9eac6 b2c2b064 b2caa0a2 b2f04fac b2fbd96f b3097704 b37e7352 b3a89cec b3c3bafc b3e2b2c7 b4185752 b45ba542 b479563f b4add1bb b4b82095 b4b9f647 b4f2e8e0 b5560844 b583a480 b5df5df4 b5ef7b7f b5f48782 b610c34c b61ec6b3 b62d4104 b6750665 b6885fe4 b6a1a824 b6bbbfee b6e9c3d4 b7025808 b762f60b b7bacc46 b813c28c b814c5dd b864510d b8a67fac b8db967a b8f1f2bb b8fc4c8d b8fe7bcd b9472832 b94b18cf b956ba1f b9a8df50 b9da402b b9e48688 b9fc496b ba79acbf ba7ae515 bb208cad bb2dc0c7 bb31fd36 bb5e0450 bbaad895 bbb8d745 bbcd0695 bc0f49e0 bc5dc0ab bc664788 bc82a27a bcb9b065 bd2a40d2 bd33d8f4 bd88f2d5 bd99fe14 be3c90f0 be5f9396 be680d9f be980d13 bf202cf8 bf34404a bf5a8b95 bfca9f65 bff1be7e c007124e c08db08b c0aaecdc c124f512 c1d23551 c2056159 c23bfc92 c2546201 c293bbd8 c2a1c16c c325df07 c34f5141 c35a2b22 c3937178 c417db0c c46528db c4677edd c47abf72 c4c50ccc c4fc5507 c5355b2d c5781fe1 c57eab6c c581ac9c c587d92c c5addc9a c5dd1752 c5eaa696 c5f9fe2d c6467c60 c672ecc1 c6c6a77b c6ec9b22 c6fd79ee c717a9ad c7247dfe c7310a3a c7bf8338 c8af3800 c8d8e3d9 c8db89a1 c904af31 c9251091 c97a1d64 c9a1c3c4 c9a9b21a c9c4682a c9cd4dbb c9ed73b9 ca099504 caae48de cae99177 cafbed2b cb28cba4 cbc9e725 cbcb2f61 cbd82633 cbddf393 cbde5b59 cc18412d cc1c71d1 cc8e851e cd0147b3 cd1b07e3 cd703a97 cda0278e ce3fae76 cebb6a16 cedb1184 cf785847 cf857d0b cfb0eb64 cfba6b3a d00d15a9 d0764a7a d0d50703 d10f3826 d1568f77 d1a244a4 d1f74b36 d225b378 d28d8cbe d3127e1c d35995cf d3cf6a98 d51ece78 d52f8f3b d5916c25 d5d49ebb d5e98a5e d5f9e141 d6438f40 d658011b d6695bb9 d66b103a d6c68669 d6fa4a0c d717036b d7e534f1 d805324d d8352bff d8551ff8 d87b48be d885e156 d8ddc3df d8fec047 d94d2885 d956d672 d983031a d9855bb5 d9bcb77d d9d6d46b d9e72f66 da05665d da32e608 da56bced da768766 da96dd04 dae95449 db095896 db8445bf db9e7873 dbe38e0d dbe79418 dc0a4016 dc340f00 dc409a86 dc6c9907 dc94a688 dca4534b dcd32c4b dcd84adb dd7ea9a4 dd94a8f2 ddea2bfe de029411 de2037cd de46524c debccfe7 dedf727c df172315 df3f6729 df4f235d df5574a9 df6c4f2a df8f98d7 dfbe7e1b dfee1638 e005dae5 e00826a8 e0269f86 e03b165f e08912be e0e1dca5 e1201462 e12c7f82 e1b7c297 e1f65969 e233cd11 e262888f e2a2fffd e2e7889c e309c25d e30fbc43 e3526ffc e3669c61 e38ee839 e39fd024 e4831d1f e4915b04 e49423b0 e495bdfc e4acaf8a e4fb12b8 e5392f66 e5fc57c1 e607c25b e627a7aa e63673a9 e6389f23 e6477192 e6568780 e68ab45f e68aec3f e6a7a5c5 e6ac5e56 e7264fe6 e7465fc8 e77d6a46 e7f5c545 e87c001f e8dc2b4c e8f796a7 e8fc609e e93f035b e968d24b e9c0546b e9d2abdc e9deed77 ea244657 ea28b442 ea492de8 ea597c73 ea83d793 eabc44fe eaf2ded4 eb04ac21 eb1ad02d eb2b4d17 eb2f7a4c eb420d2d eb979778 eb9acfab ebf0aa8a ebfd3da8 ec1a8a1d ec761478 ecc40113 ed0dbe49 ed5539be ed771340 ed9a9b75 edaf3095 ee3ccb67 ee639766 ee7e156f ee92b472 eeaab69f eebe2a5b eebfba27 ef1f18a3 ef43016a ef7db129 efa64c1e efa9bffe efbbf903 efd02516 efd11b57 f016d6ad f024b752 f02933c3 f0487f74 f06aaf8a f07c4b9a f0d8b101 f0e32d17 f0f7b1f7 f16d66a6 f173ec31 f17ff7be f1df2d3f f20d14c2 f2187c55 f23b1964 f24c2508 f29daee7 f2a82cfe f310b43c f3236dcb f383cd0c f388134a f3a2e59e f3d814bc f413464c f42b055d f4442d6f f44d9378 f450f0b6 f46ef84f f4830735 f4cce301 f51be093 f587e291 f59fe90d f5c504f1 f5e28285 f5f52596 f65e5369 f67feaa8 f69a474e f6a7efeb f6b9aead f6cb9570 f6e21f59 f7243b0c f74c6219 f7636ce0 f7a3471e f7afed4d f7da076b f7dceee0 f8521c9a f85b5644 f87e4775 f88882f0 f8a3b979 f8ff61da f95f66b6 f9cce713 f9e98a6a fa93cb7d fac6e56b fae6a266 fafac2c8 fb25aaad fc5227f2 fc64efd2 fce6a935 fcf02c2c fcfbf226 fcfc54d5 fd117f3c fe236ba0 fe9eb353 fea310e4 fef3ceeb fefe905b ffc7af77 ffd59377'/*END*/.split(' ').filter(Boolean));
+const VOICE_CLIPS = new Set(/*VOICE_CLIPS*/'001b7ab6 0058240c 00992d65 009f4701 00bb6209 00d17e67 00d644cf 00dabfb6 00f174a9 011c8098 0191842a 01b054cc 021a7c1b 0250fa1b 02610b12 02610d9c 02a1c81f 02a8f282 02fa19d3 030a7f96 038f52f1 03ca4b72 04274c70 043eaa72 04dd6e85 052e0102 05498a7d 05e495b0 05eb28cb 06075329 0625abf9 064185af 06602666 068a1274 068dd0b3 06a2ace1 06b8a8b7 06c63dbf 06dcce1b 06e150f9 06e3e69e 071f47c3 072a6353 0732c7bd 07e9d382 07f18a09 081fadbc 082ae736 085b1570 08645ff8 09033633 095e8697 09d014b8 09f4efea 0a01a313 0a273192 0a3b6308 0a3e2be9 0a6975b9 0a92380d 0a938044 0ac23f1b 0aed9b59 0b1c87ac 0b3398d9 0ba7f09d 0bb14d14 0bcda11f 0c05b8dd 0c33d6e1 0c594a15 0c5cf89e 0c82820d 0c9c1e77 0d0cda38 0d5b7cb1 0d9b5e6f 0da086cf 0dfbab82 0ef97e84 0f5e67f5 0f9d9a55 0fc77d48 0fd54492 0fd5b47b 104bb7ba 1075e5a4 108c93be 1097c905 10a76668 10e5be86 11400aaa 11479d99 11f40e2c 12e3043e 12eb0373 1329ea55 1331cada 133c13a6 13713eb9 13adf42b 13c7f07c 13dd5ef6 13e2d8ff 143d51b6 14443303 148e9d2e 14df85c0 14e62512 1515b2c3 152547a6 153b4a48 158473ac 158ff1cc 15d616f2 15e651b8 160d88cc 169436b0 16aed961 16e5dfc6 172f0e97 174aad1a 17b76b15 17c35d32 182a5a90 18465b88 18620260 1898b7ff 18c32dc3 18d94617 190f8874 191a66d4 199300de 19a57fd4 19b12353 19bcfabb 19ce90f8 19d57ccf 19dd2af4 19f04f62 19fd1dae 1a5d4b5b 1a73deff 1abfe6b0 1aebaf1f 1b572f3a 1bb58cc5 1bc946da 1bca980b 1bd330d0 1be26710 1c2a8284 1d2363f8 1e261bbc 1e3bc430 1e8d27c9 1e97249a 1ea5ac72 1ec6befa 1f40a8ac 1f68eadf 1f6bc700 1f6dbb97 2019a31a 20262f09 2078c341 212448d4 2174fd19 2212d13e 22432c2a 224bb053 22586686 22b95332 22c96318 22dc1977 22dfe065 231440de 231d8460 2341f3c5 235e1bd1 235ed52f 238a33d7 23c80e45 23ed68d8 242204ab 243b00c3 24514fab 245d9643 25393e9f 256cca42 258c0b73 25ba9aba 25cd6623 25e31980 260be19d 262c9f53 2631b903 2635205e 2636caf8 2638cdf0 26434b54 269d6a0a 26e56f68 26e7cbc5 270a58b3 2750a067 278c00d9 27fc056e 2837bb0c 290b0f40 291999c7 293c4750 29cba8da 2a38d28d 2aa2610b 2ac018ed 2ac797ae 2b0056e6 2b71b694 2b732c7f 2b8059e0 2c0684b8 2c0f94f0 2c8f8b73 2ccc105c 2cd98069 2d12a696 2d12c925 2d167df6 2d4236e0 2d875e56 2df75f43 2e30c278 2e3feb97 2e5c16db 2f8a9231 2f8ab1a6 30442443 3075d65f 30a99f14 30acefdd 30c88a70 30cb6362 30dc372b 317b5667 31c4bef1 31d22739 320b0f7a 3212792b 325707a5 325c2975 32e68b8d 330d177f 3337bc9a 334078da 334358e9 3466711a 34771892 347f2275 34975786 349e917d 34b3668a 34d349b4 34de7d77 34f107c0 3508a435 351fbd71 353c8fab 35438afe 35a97171 3623e560 3626bfee 3654501f 365f8af1 36977c46 36d6cdfc 36e9e12e 36f30872 36f7cfab 3729f259 37845349 37c5f42b 37fa92e9 382c6884 3836a2d0 385079cb 3880c0e7 38ab3d83 38c29758 38e84680 38f2ba2d 38fcc81d 39092a13 393eb8bd 39a98cd8 39ac3311 39fbcbbc 3a049a30 3a1b1737 3a227cef 3a2a3dd2 3a626771 3a6e835f 3a78d6b5 3ac5b40e 3ad46690 3b49c630 3c027697 3c512846 3c689fbd 3ca2a321 3cb15341 3cc630ac 3cee32ac 3d00fcfa 3d029e83 3d097221 3d0f9bb3 3d245ec0 3d41d11d 3d64e1d8 3d69b063 3d981c71 3d9f7dba 3db0af83 3dcd9e8c 3e288819 3e522223 3e783921 3f1873e2 3f970f04 3faa6fa4 3fbe297f 3ff96ab1 400a3a07 40239366 409fc0d7 40a8711f 40c7849e 40e91fdc 40ec22c0 42075b71 42166813 426ed3db 4280a778 429c3774 42bbdd55 4320630f 43461594 434b1085 4380759e 43ccc37b 44700db2 4471988e 448f9053 44a1de24 44b9eb2a 4534d2ed 45636b57 4587e8fc 45b30120 45c259fe 45c4c0d5 45d7c169 4615137e 46168059 463d12bf 465ae406 465dc590 467c1a03 468c1dc2 4696df20 46ae4ea6 46daebf2 4761fedd 47a01830 47f34f3d 480dc0f6 4840dbbd 488637dd 48b2ba7a 48d3b6ef 48f59d1c 491b0201 492a5a38 49e42d70 49e81f41 4a840114 4a98f022 4aa7489d 4af64ac2 4b62a538 4b6b2f6d 4b983c1d 4b9890ea 4bbf5662 4c3256ca 4c97350c 4cb2e8af 4cb74cda 4d378904 4daf56e3 4e575524 4e60f300 4ecb63fb 4faedbe9 4fc617c5 50116eea 50215999 502882ca 5033e388 505d2181 508a5570 50900281 5095fe75 50ab7adc 51218f66 518c71ea 5199f095 51a5c1d2 51aaff27 51c8c83d 52170bf3 521fd829 5258e219 528a8bcd 528abda2 528f735f 52b94595 5311d391 531550fe 53481673 5365dbc8 53789086 53b338b0 53e9d19c 5472dd4d 54738ed0 5477ba0c 550bd446 552d14da 5540022a 555236a1 5598b671 55a248b0 56339282 563fc364 5641cbc8 56502331 5681770d 56932f6a 569f6ce7 56eebfbb 570313a4 57156cc3 5742211c 5744a1df 57822802 5804eb16 581a7c01 58a66ef9 58c19200 58f21390 58fc90dd 593f1e7a 59461109 59d6a190 59e35af8 59f3d102 5a0049d9 5a65acdd 5a79b588 5a7be0e7 5a8f7ec7 5a9acd83 5ac28b38 5b11f8b8 5b29e746 5b4e7f34 5b605ff5 5b6c32b5 5b8d10cb 5b94a851 5b9890cc 5bb38e7c 5bd15a39 5bf08dd4 5c3c23c1 5c486613 5c95cb91 5cc87cd6 5cfc89b4 5d0db244 5d255f48 5d375a65 5d4b89eb 5d5c0d57 5da606fb 5da65827 5ddbade0 5df8d089 5e2ae372 5e2c6680 5e369796 5e5c043a 5e7aea23 5ed638c9 5f1cf634 5f4de577 5f789523 5f9b26c3 5faf64ee 5fb8d9d7 5fcb5567 5fec72b2 5ff04c80 600544c7 60144cc1 602279ef 6046cfa9 608cf92e 60b858de 60cd53e0 60e25ebf 60fc803b 610f7b2d 611c5aca 614d1e53 6177d955 61907eff 61c004ff 61dbdbbc 61df2e03 628f06bc 62cbbd6e 62ea7eee 62ff802a 63407f03 63b15a97 63bed161 63c78b92 6415c071 644f3086 6463b826 6496f543 64cb995b 64e04f7f 64ec0701 6527de87 6540e489 654f86d3 6556dbce 65698d37 657cd9d8 65876fef 6592bfb1 65b781d1 6658417e 665bf203 666c2836 666fe626 668270b6 66a5fbaf 66c95ee9 66d5da93 66df857e 671f5d5f 6735619a 67bc9c3a 67be6d51 67d90521 686dc348 6884fd9c 68c0862a 68ecfd5d 6915055d 6918ef7c 692ba820 69409f62 69605eb6 69910a99 69a1d5c5 69e3494a 69e49634 69eba331 6a187c31 6a2cbee6 6a376a68 6a63922f 6a986bf5 6ad137a8 6b4736a6 6b8709b4 6b946d55 6bd41cbc 6c30f428 6cec85ae 6d03b059 6d2b5a7b 6d2fbf10 6d4a394e 6d521243 6d793f09 6d8933a2 6d8a77e3 6d9409f5 6dbb267c 6e02103b 6eb17123 6f04a02b 6f4aacd7 6f649d50 6f723cdd 6f733557 6f8a37f9 6f9d6822 6faf3e04 6fd1527e 70319bb5 70349e35 7062138a 70889a7f 7090a6f6 70ef6118 710cc6be 71219925 71878520 71c2f517 71c4976c 7208a517 7224e698 7301527c 7344795b 738b1eca 73a800c4 73a92909 73ed37e3 73fb801d 742b0766 74470192 748d3907 74b7691f 74cd7519 74ffa1fb 750f794b 757394d3 75790582 760a097c 761171c5 761f4d2b 7636773e 764f044f 7664ba28 767ef75c 76858307 769a0fc9 77454f28 7745b777 776c07c6 7788a317 7794c923 779d4a70 77a911a5 78264157 7837b257 785c9c14 789ebf12 78b18da1 78b281a4 793bba59 79524ea0 79ad7ccc 79fe0b9e 7a3c5add 7a3ca3b3 7a3e6261 7a4aa7db 7ace35c2 7b30d29e 7b4aa8fa 7b4f0e3f 7b8fe686 7ba49dc9 7cc4e0a9 7cc90c76 7cd99413 7d6850ec 7d7df743 7dbb54c6 7de59d3b 7dfc2c27 7e3d0006 7e465ba3 7f3dbe71 7f3e0f47 7f526f05 7f899244 800683fa 805ea53e 806aa390 8094c667 810007fb 81781e3e 819d4d95 819d9083 82448b61 82961ece 82c27015 82f3b78d 833fe2a5 8364b030 8382ef77 838f0024 8393b8df 83d7899b 83ff31b7 8407c711 84989456 84f4760a 85078d30 8517b105 856d34f6 8588aa9e 859101f7 85c90490 862ce317 8636e9cd 8638490b 8657f8c2 86587ccf 86737971 869b1cec 874d27a3 87636f3e 8772983a 87814dbc 8796f0db 883ccef6 884dfba3 886df8bb 88755faf 88922e7d 88d46cc2 88e66a24 88f2f69d 89002816 890ff6e7 8910fd0b 893c6180 89433fbb 896dfa6a 89d13c55 89e9c091 8a286a1d 8a709730 8a77aa56 8a787fd6 8a9c604c 8ad95f98 8af7e74d 8b05cc8e 8b8bdc7a 8b94a7fe 8c1dfc46 8c3b6370 8c4d86a4 8c63caf1 8c65f76d 8c90c165 8ca1d89d 8cb8f1f1 8d2c2a3e 8d3951b1 8d92f6c0 8d962b86 8dbd07fb 8de4b162 8e2fcde9 8e6af2c4 8e708bce 8efcd034 8f7adffb 8f98ee63 9005a0e9 9007db86 909d18ac 90ed4e67 9107f0cc 911a18a9 915a566f 916e3e57 91a4f8e6 91c08f68 91e43e61 92562698 929a1361 92b818df 933ae15c 9344e33e 93a8e8f2 93e93df3 9439fdfb 943c33d7 9469484c 946f5125 948e6bca 94ad3bd3 9530f060 95410ed1 9597d21e 9599dd43 963f2c7e 965c2374 966dd059 967a76e4 967fe7e2 96b624cf 972b45ed 972b9bba 9737c37d 973deef8 97dacf1c 97df0889 97fee95b 98491001 98592ff6 98ba9268 98bf4815 98df24cc 990c2852 99187467 992e0b59 9963b74b 998ca151 99ace02c 99aee01f 99d674bb 9a0a3779 9a17dfe6 9a211927 9a22a375 9a359d9f 9a47f6a4 9a730ed7 9ad8d525 9b028ef8 9b054f94 9b4f1ee4 9b5118a1 9b646edd 9b81ca2a 9bad23e5 9c31c06a 9c5eeff9 9ca57709 9caf9f2c 9cb181d2 9cdc007a 9d0d9f27 9d22f9c4 9d262032 9d3dc32f 9d3e3e58 9d5540f6 9d5e7412 9d6ce3f9 9d7a1137 9db0cc12 9dc4c374 9dc7a0e8 9e14341c 9e43da12 9e563fed 9eb200b5 9ebbd8fd 9efc45ad 9fe1a062 9ff266a9 a06d9708 a07e771b a0fceeca a1737ded a1748250 a1f9a4f8 a2413960 a260a4f5 a3308c35 a3a26592 a3e40589 a3e48c35 a403ebc2 a40669dc a42066c4 a43b4a27 a4c4fea4 a52e8425 a561d271 a5acc6dc a5c496d1 a5d721bc a6777e8e a692a1b5 a698e1a4 a6b9d9dd a71010c0 a72fb8b8 a7c3604f a7e99e36 a8678a34 a8e7a2ee a93548ba a93818ae a967cfab a9998778 a9c26c4c aa88eede aa916e99 ab057a47 ab13bb98 ab22f3d4 ab37234e ab7f12b1 ab821971 abbdb235 abc24b6e ac2ec8d5 ac519962 ac5e0d8b acd7fd9e acfa49dc ad207632 ad30e757 ad47eb64 ad5052db ad66d05e ad70ea5b add4d7ce ae011302 ae1c65a0 ae60c912 ae847e6a aea4038c aec5c475 aed10dbb aef7f263 af0e380d af308bdb af366807 af87f81f afbd76a6 afebc14f b0076331 b014fba3 b03c0124 b0d32200 b114a3e3 b17bbfff b1b0ace0 b2382db9 b28cf191 b2968a4e b2b9eac6 b2c2b064 b2caa0a2 b2f04fac b2fbd96f b3097704 b37e7352 b3a89cec b3c3bafc b3e2b2c7 b4185752 b45ba542 b479563f b4add1bb b4b82095 b4b9f647 b4f2e8e0 b5560844 b583a480 b5df5df4 b5ef7b7f b5f48782 b610c34c b61ec6b3 b62d4104 b6750665 b6885fe4 b6a1a824 b6bbbfee b6e9c3d4 b7025808 b762f60b b7bacc46 b813c28c b814c5dd b864510d b8a67fac b8db967a b8f1f2bb b8fc4c8d b8fe7bcd b9472832 b94b18cf b956ba1f b9a8df50 b9da402b b9e48688 b9fc496b ba79acbf ba7ae515 bb208cad bb2dc0c7 bb31fd36 bb5e0450 bbaad895 bbb8d745 bbcd0695 bc0f49e0 bc5dc0ab bc664788 bc82a27a bcb9b065 bd2a40d2 bd33d8f4 bd88f2d5 bd99fe14 be3c90f0 be5f9396 be680d9f be980d13 bf202cf8 bf34404a bf5a8b95 bfca9f65 bff1be7e c007124e c08db08b c0aaecdc c124f512 c1d23551 c2056159 c23bfc92 c2546201 c293bbd8 c2a1c16c c325df07 c34f5141 c35a2b22 c3937178 c417db0c c46528db c4677edd c47abf72 c4c50ccc c4fc5507 c5355b2d c5781fe1 c57eab6c c581ac9c c587d92c c5addc9a c5dd1752 c5eaa696 c5f9fe2d c6467c60 c672ecc1 c6c6a77b c6ec9b22 c6fd79ee c717a9ad c7247dfe c7310a3a c7bf8338 c8af3800 c8d8e3d9 c8db89a1 c904af31 c9251091 c97a1d64 c9a1c3c4 c9a9b21a c9c4682a c9cd4dbb c9ed73b9 ca099504 caae48de cae99177 cafbed2b cb28cba4 cbc9e725 cbcb2f61 cbd82633 cbddf393 cbde5b59 cc18412d cc1c71d1 cc338650 cc8e851e cd0147b3 cd1b07e3 cd703a97 cda0278e ce3fae76 cebb6a16 cedb1184 cf785847 cf857d0b cfb0eb64 cfba6b3a d00d15a9 d0764a7a d0d50703 d10f3826 d1568f77 d1a244a4 d1f74b36 d225b378 d28d8cbe d3127e1c d35995cf d3cf6a98 d51ece78 d52f8f3b d5916c25 d5d49ebb d5e98a5e d5f9e141 d6438f40 d658011b d6695bb9 d66b103a d6c68669 d6fa4a0c d717036b d7e534f1 d805324d d8352bff d8551ff8 d87b48be d885e156 d8ddc3df d8fec047 d94d2885 d956d672 d983031a d9855bb5 d9bcb77d d9d6d46b d9e72f66 da05665d da32e608 da56bced da768766 da96dd04 dae95449 db095896 db8445bf db9e7873 dbe38e0d dbe79418 dc0a4016 dc340f00 dc409a86 dc6c9907 dc94a688 dca4534b dcd32c4b dcd84adb dd7ea9a4 dd94a8f2 ddea2bfe de029411 de2037cd de46524c debccfe7 dedf727c df172315 df3f6729 df4f235d df5574a9 df6c4f2a df8f98d7 dfbe7e1b dfee1638 e005dae5 e00826a8 e0269f86 e03b165f e08912be e0e1dca5 e1201462 e12c7f82 e1b7c297 e1f65969 e233cd11 e262888f e2a2fffd e2e7889c e309c25d e30fbc43 e3526ffc e3669c61 e38ee839 e39fd024 e4831d1f e4915b04 e49423b0 e495bdfc e4acaf8a e4fb12b8 e5392f66 e5fc57c1 e607c25b e627a7aa e63673a9 e6389f23 e6477192 e6568780 e68ab45f e68aec3f e6a7a5c5 e6ac5e56 e7264fe6 e7465fc8 e77d6a46 e7f5c545 e87c001f e8dc2b4c e8f796a7 e8fc609e e93f035b e968d24b e9c0546b e9d2abdc e9deed77 ea244657 ea28b442 ea492de8 ea597c73 ea83d793 eabc44fe eaf2ded4 eb04ac21 eb1ad02d eb2b4d17 eb2f7a4c eb420d2d eb979778 eb9acfab ebf0aa8a ebfd3da8 ec1a8a1d ec761478 ecc40113 ed0dbe49 ed5539be ed771340 ed9a9b75 edaf3095 ee3ccb67 ee639766 ee7e156f ee92b472 eeaab69f eebe2a5b eebfba27 ef1f18a3 ef43016a ef7db129 efa64c1e efa9bffe efbbf903 efd02516 efd11b57 f016d6ad f024b752 f02933c3 f0487f74 f06aaf8a f07c4b9a f0d8b101 f0e32d17 f0f7b1f7 f16d66a6 f173ec31 f17ff7be f1df2d3f f20d14c2 f2187c55 f23b1964 f24c2508 f29daee7 f2a82cfe f310b43c f3236dcb f383cd0c f388134a f3a2e59e f3d814bc f413464c f42b055d f4442d6f f44d9378 f450f0b6 f46ef84f f4830735 f4cce301 f51be093 f587e291 f59fe90d f5c504f1 f5e28285 f5f52596 f65e5369 f67feaa8 f69a474e f6a7efeb f6b9aead f6cb9570 f6e21f59 f7243b0c f74c6219 f7636ce0 f7a3471e f7afed4d f7da076b f7dceee0 f8521c9a f85b5644 f87e4775 f88882f0 f8a3b979 f8ff61da f95f66b6 f9cce713 f9e98a6a fa93cb7d fac6e56b fae6a266 fafac2c8 fb25aaad fc5227f2 fc64efd2 fce6a935 fcf02c2c fcfbf226 fcfc54d5 fd117f3c fe236ba0 fe9eb353 fea310e4 fef3ceeb fefe905b ffc7af77 ffd59377'/*END*/.split(' ').filter(Boolean));
 function clipKey(who, text) {
   let h = 0x811c9dc5;
   const s = who + '|' + text;

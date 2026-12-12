@@ -314,6 +314,36 @@ normal on January 1:
 A note on the title screen says the Christmas update is on. Christmas buildings built in December
 keep working afterwards, but can't be built again until next December.
 
+## The New Year update (New Year's Eve and New Year's Day)
+
+On December 31 and January 1 (by the player's own clock) the game throws a party by itself. On
+December 31 the Christmas update is on too, so it's both at once:
+- **A countdown at the start of every level** (not Training Camp): big numbers from 10 to 1, then
+  **HAPPY NEW YEAR!** with fireworks across the sky, and Commander Reyes wishes everyone a happy
+  New Year. It doesn't pause the game.
+- **Everyone wears a party hat**: every alien and boss (even in the Alien Book), the knights, the
+  police and the colonists. Party hats replace Santa hats on December 31.
+- **New Year buildings** on every level except Training Camp:
+  - **Confetti Launcher** (40 metal, 1 energy/s): every 6 seconds it blasts confetti over the whole
+    map. One piece flies at every alien on the map (and the boss), and each piece does 1 damage.
+  - **Party House** (30 metal, 15 food, 1 energy/s): a home for 6 colonists that also gives +15
+    happiness to 20 colonists.
+  - **Fireworks Tower** (50 metal, 2 energy/s): every 5 seconds it shoots a firework at an alien
+    within 5 tiles. The bang does 2 damage to every alien close by, and it hits aliens that fly.
+- **A secret on Level 37 (Neptune: Supersonic Winds)**: 45 seconds in, a **Giant Party Hat** climbs out
+  of a crater. It's a huge rainbow party hat with one eye and a big toothy mouth. It marches to the
+  nearest building and **gobbles it**, and swallows any alien it bumps into. Every gulp makes it
+  bigger and gives it one more health. It starts with **10**. Knights' swords bounce off it, but taps,
+  zappers, wizards, confetti and fireworks all work. It gets an Alien Book page only once it's beaten.
+- **The Space Orb**: beating the Giant Party Hat wins the Space Orb. **Everything does double damage**
+  for your next **3 levels**: taps, zappers, drones, knights, wizards, confetti and fireworks, and it
+  doubles on top of a church or nativity scene. A **🔮 ×2 damage** chip shows next to the level clock
+  while it's on. Each level you finish uses up one of the 3. The orb keeps working after New Year's
+  Day until all 3 are used.
+
+New Year buildings built on those days keep working afterwards, but can't be built again until next
+New Year's Eve.
+
 ## A secret (spoilers!)
 
 Very rarely (about 1 alien in 275, on any level except Training Camp, at most once per level) a
