@@ -34,8 +34,8 @@ screen shows how many goals you finished and offers **Try again** (restart the l
 **Level select**. Aliens never end a level; only the clock can.
 
 Pausing and pop-up windows (like the star map or a level briefing) stop the clock. Limits are tight: about as long as a
-good player takes. They are set per level in `TIME_LIMITS` in `index.html`, from 4
-minutes (Earth: Homecoming) up to 17 (Exodus). Bonus mixup levels work out their own limit from
+good player takes. They are set per level in `TIME_LIMITS` in `index.html`, plus 1 extra minute for every level: from 5
+minutes (Earth: Homecoming) up to 18 (Exodus). Bonus mixup levels work out their own limit from
 their goals. A game saved before the clock existed starts a fresh clock when it loads.
 
 ## Levels
@@ -330,8 +330,8 @@ December 31 the Christmas update is on too, so it's both at once:
     happiness to 20 colonists.
   - **Fireworks Tower** (50 metal, 2 energy/s): every 5 seconds it shoots a firework at an alien
     within 5 tiles. The bang does 2 damage to every alien close by, and it hits aliens that fly.
-- **A secret on Level 37 (Neptune: Supersonic Winds)**: 45 seconds in, a **Giant Party Hat** climbs out
-  of a crater. It's a huge rainbow party hat with one eye and a big toothy mouth. It marches to the
+- **A secret on Level 37 (Neptune: Supersonic Winds)**: only sometimes (about 1 game in 5), 45 seconds in,
+  a **Giant Party Hat** climbs out of a crater. It's a huge rainbow party hat with one eye and a big toothy mouth. It marches to the
   nearest building and **gobbles it**, and swallows any alien it bumps into. Every gulp makes it
   bigger and gives it one more health. It starts with **10**. Knights' swords bounce off it, but taps,
   zappers, wizards, confetti and fireworks all work. It gets an Alien Book page only once it's beaten.

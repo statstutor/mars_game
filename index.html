@@ -428,7 +428,7 @@ const BASE = 30;            // thickness of the diorama slab
 const ECAP = 100;           // energy storage
 const COMET_CD = 15;        // seconds between comets
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = 91;
+const BUILD = 92;
 // The Christmas update: all of December (by the player's own clock) it snows on every world, buildings
 // far from a giant oven freeze, there are Christmas buildings, and every alien wears a Santa hat.
 const XMAS = new Date().getMonth() === 11;
@@ -3351,9 +3351,9 @@ function timeLimit(li) {
   if (L.mixup) {   // Random Mix-Up is new every time: worked out from its goals
     const kills = (L.goals.find(q => q.mix === 'aliens') || { target: 10 }).target;
     const par = Math.max(60 + kills * 22, 50 * L.goals.length) + 160;
-    return Math.max(4, Math.ceil(1.05 * par / 60)) * 60;
+    return Math.max(4, Math.ceil(1.05 * par / 60)) * 60 + 60; // +1 minute to spare
   }
-  return (TIME_LIMITS[L.name] || 8) * 60;
+  return (TIME_LIMITS[L.name] || 8) * 60 + 60; // every level gets 1 extra minute
 }
 const clockLeft = () => { const lim = timeLimit(S.level); return lim ? lim - (S.time - (S.limitFrom || 0)) : Infinity; };
 const clockText = (sec) => `${Math.floor(Math.max(0, sec) / 60)}:${String(Math.floor(Math.max(0, sec) % 60)).padStart(2, '0')}`;
@@ -7445,6 +7445,7 @@ function presentAt(mx, my) {
   return false;
 }
 // ---------------------------------------------------------------- New Year (Dec 31 and Jan 1)
+const PARTY_CHANCE = 0.2; // the Giant Party Hat turns up in about 1 in 5 games of Level 37
 const NY_COLS = ['#ff5d73', '#ffd166', '#7be06a', '#5cc8ff', '#c9a7ff', '#ff9fe8', '#ffffff'];
 function nyLine(b) {
   if (b === 'confetti') say('kip', 'A confetti launcher! Every few seconds it blasts confetti over the whole map. Every piece that hits an alien does one damage.', 'ny-confetti');
@@ -7464,7 +7465,8 @@ function nyBuildings(dt) {
     }
   }
   // the secret: a giant party hat on Level 37
-  if (L.name === 'Neptune: Supersonic Winds' && !S.partyHere && S.time > 45 && !S.won && spawnCritter('partyhat')) {
+  if (L.name === 'Neptune: Supersonic Winds' && S.partyRoll === undefined) S.partyRoll = Math.random() < PARTY_CHANCE; // decided once each time the level starts
+  if (L.name === 'Neptune: Supersonic Winds' && S.partyRoll && !S.partyHere && S.time > 45 && !S.won && spawnCritter('partyhat')) {
     S.partyHere = 1;
     crits[crits.length - 1].power = 0;
     toast('🎉 Something big is coming out of a crater…', 'bad');
