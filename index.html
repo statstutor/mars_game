@@ -428,7 +428,7 @@ const BASE = 30;            // thickness of the diorama slab
 const ECAP = 100;           // energy storage
 const COMET_CD = 15;        // seconds between comets
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = 92;
+const BUILD = 93;
 // The Christmas update: all of December (by the player's own clock) it snows on every world, buildings
 // far from a giant oven freeze, there are Christmas buildings, and every alien wears a Santa hat.
 const XMAS = new Date().getMonth() === 11;
@@ -3345,6 +3345,14 @@ const TIME_LIMITS = {
   "Earth: The Red Dragon": 8,
   "The Lava Planet": 6,
 };
+// harder levels get a little more time: +1 minute from Venus on, +2 from Saturn on, and +1 more on a boss level
+const BOSS_LEVELS = ['Europa: The Shell King', 'The Five-Head Chief', 'Venus: The Lizard King', 'Mercury: The Blob Maker', 'Jupiter: The Great Red Spot', 'Saturn’s Rings', 'Titan: The Rock Giant',
+  'The Unknown Planet', 'Uranus: The Great Wave', 'Neptune: The Ice Giant', 'Pluto: The Hidden Core', 'Earth: The Red Dragon', 'Planet Glorp'];
+function hardBonus(li) {
+  const L = LEVELS[li], venus = LEVELS.findIndex(x => x.name === 'Venus: The Invasion'), saturn = LEVELS.findIndex(x => x.name === 'Saturn: Golden Clouds');
+  if (!L || L.tutorial || L.mixup) return 0;
+  return (li >= venus ? 1 : 0) + (li >= saturn ? 1 : 0) + (BOSS_LEVELS.includes(L.name) ? 1 : 0);
+}
 function timeLimit(li) {
   const L = LEVELS[li];
   if (!L || L.tutorial) return 0;
@@ -3353,7 +3361,7 @@ function timeLimit(li) {
     const par = Math.max(60 + kills * 22, 50 * L.goals.length) + 160;
     return Math.max(4, Math.ceil(1.05 * par / 60)) * 60 + 60; // +1 minute to spare
   }
-  return (TIME_LIMITS[L.name] || 8) * 60 + 60; // every level gets 1 extra minute
+  return ((TIME_LIMITS[L.name] || 8) + 1 + hardBonus(li)) * 60; // every level gets 1 extra minute, and harder ones more
 }
 const clockLeft = () => { const lim = timeLimit(S.level); return lim ? lim - (S.time - (S.limitFrom || 0)) : Infinity; };
 const clockText = (sec) => `${Math.floor(Math.max(0, sec) / 60)}:${String(Math.floor(Math.max(0, sec) % 60)).padStart(2, '0')}`;
