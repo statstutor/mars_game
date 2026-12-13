@@ -428,7 +428,7 @@ const BASE = 30;            // thickness of the diorama slab
 const ECAP = 100;           // energy storage
 const COMET_CD = 15;        // seconds between comets
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = 95;
+const BUILD = 96;
 // The Christmas update: all of December (by the player's own clock) it snows on every world, buildings
 // far from a giant oven freeze, there are Christmas buildings, and every alien wears a Santa hat.
 const XMAS = new Date().getMonth() === 11;
@@ -11765,7 +11765,7 @@ function talkUpdate(dt) {
 
 const faceCtx = $('#talk-face').getContext('2d');
 faceCtx.scale(2, 2);
-const PHAT = { kids: [20, 18], baby: [30, 22] }; // where the hat sits in a crew portrait, if not on top of the middle
+const PHAT = { baby: [30, 22] }; // where the hat sits in a crew portrait, if not on top of the middle
 function drawPortrait(g, id, open, blink) {
   const c = CREW[id];
   g.clearRect(0, 0, 60, 60);
@@ -11798,6 +11798,7 @@ function drawPortrait(g, id, open, blink) {
         ell(g, x, by, 11, 10, col);
         for (const ex of [-4, 4]) { ell(g, x + ex, by - 2, 3, blink ? 0.5 : 3.2, '#ffffff'); if (!blink) ell(g, x + ex + 0.6, by - 1.5, 1.4, 1.5, '#1a1238'); }
         if (open) ell(g, x, by + 5, 3, 2, '#3b1f4a'); else { g.strokeStyle = '#3b1f4a'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, by + 3, 3, 0.3, Math.PI - 0.3); g.stroke(); }
+        if (HATS) santaHat(g, x, by - 8.5, 0.8, d ? 0.25 : -0.1); // each kid has their own hat
       }
     } else if (id === 'baby') {
       ell(g, 30, 32, 21, 21, 'rgba(180,240,255,0.25)');
@@ -11870,7 +11871,7 @@ function drawPortrait(g, id, open, blink) {
     if (id === 'eng') { g.fillStyle = '#24102a'; g.fillRect(15, 47, 10, 2); g.fillRect(19, 44, 2, 8); }
     if (id === 'cmd') ell(g, 19, 47, 2.4, 2.4, '#ffd166');
   }
-  if (HATS) santaHat(g, PHAT[id] ? PHAT[id][0] : 30, PHAT[id] ? PHAT[id][1] : 15, 1.25, 0.18);
+  if (HATS && id !== 'kids') santaHat(g, PHAT[id] ? PHAT[id][0] : 30, PHAT[id] ? PHAT[id][1] : 15, 1.25, 0.18);
   g.restore();
 }
 // The Sound button covers sound effects and crew voices together; music has its own button.

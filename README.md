@@ -311,7 +311,7 @@ normal on January 1:
   Merry Christmas* (all traditional and free to use), played on the game's own instruments with sleigh bells.
 - **Everything wears a Santa hat**: every alien and boss (the five-headed aliens get one on every
   head), snowmen (instead of their top hat), every building (on the map, in the toolbar and in the Alien Book), the knights, police,
-  wizards and colonists, the crew pictures, Elder Vell and Zorp's family.
+  wizards and colonists, the crew pictures (both Zorp kids get their own), Elder Vell and Zorp's family.
 
 A note on the title screen says the Christmas update is on. Christmas buildings built in December
 keep working afterwards, but can't be built again until next December.
