@@ -428,7 +428,7 @@ const BASE = 30;            // thickness of the diorama slab
 const ECAP = 100;           // energy storage
 const COMET_CD = 15;        // seconds between comets
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BUILD = 94;
+const BUILD = 95;
 // The Christmas update: all of December (by the player's own clock) it snows on every world, buildings
 // far from a giant oven freeze, there are Christmas buildings, and every alien wears a Santa hat.
 const XMAS = new Date().getMonth() === 11;
@@ -8863,8 +8863,8 @@ const DRAW = {
     ell(g, 0, -19, 7, 6, '#f6f9ff'); ell(g, 2, -18, 3.5, 3, '#e2ebf8');
     ell(g, 0, -29, 5.2, 4.8, '#f6f9ff');
     g.fillStyle = '#d2202e'; g.fillRect(-5, -25, 10, 2.5); g.fillRect(2, -24, 2.5, 6);
-    g.fillStyle = '#2a2550'; g.fillRect(-4.5, -35, 9, 1.6); g.fillRect(-3, -41, 6, 6);
-    g.fillStyle = '#d2202e'; g.fillRect(-3, -37.5, 6, 1.2);
+    if (HATS) santaHat(g, 0, -33.2, 0.72, 0.15); // a Santa hat at Christmas, a party hat at New Year
+    else { g.fillStyle = '#2a2550'; g.fillRect(-4.5, -35, 9, 1.6); g.fillRect(-3, -41, 6, 6); g.fillStyle = '#d2202e'; g.fillRect(-3, -37.5, 6, 1.2); }
     ell(g, -1.8, -30, 0.8, 0.8, '#1a1238'); ell(g, 1.8, -30, 0.8, 0.8, '#1a1238');
     g.fillStyle = '#ff8a2a'; poly(g, [[0, -29], [6, -27.8], [0, -27.4]]);
     for (const y of [-21, -17, -8, -4]) ell(g, 0, y, 0.8, 0.8, '#1a1238');
@@ -10377,7 +10377,7 @@ function buildingTop(id) {
   return BHAT[id] = [0, -30];
 }
 function buildingHat(g, id) {
-  if (!B[id] || B[id].ability || id === 'recycle') return;
+  if (!B[id] || B[id].ability || id === 'recycle' || id === 'snowman') return; // the snowman wears his on his head
   const [x, y] = buildingTop(id);
   santaHat(g, x, y + 3.5, 0.75, 0.2);
 }

@@ -310,7 +310,7 @@ normal on January 1:
 - **Christmas music** replaces the usual music: *Jingle Bells*, *Deck the Halls* and *We Wish You a
   Merry Christmas* (all traditional and free to use), played on the game's own instruments with sleigh bells.
 - **Everything wears a Santa hat**: every alien and boss (the five-headed aliens get one on every
-  head), every building (on the map, in the toolbar and in the Alien Book), the knights, police,
+  head), snowmen (instead of their top hat), every building (on the map, in the toolbar and in the Alien Book), the knights, police,
   wizards and colonists, the crew pictures, Elder Vell and Zorp's family.
 
 A note on the title screen says the Christmas update is on. Christmas buildings built in December
@@ -323,7 +323,7 @@ December 31 the Christmas update is on too, so it's both at once:
 - **A countdown at the start of every level** (not Training Camp): big numbers from 10 to 1, then
   **HAPPY NEW YEAR!** with fireworks across the sky, and Commander Reyes wishes everyone a happy
   New Year. It doesn't pause the game.
-- **Everything wears a party hat**: every alien, boss and building, the knights, police, wizards and
+- **Everything wears a party hat**: every alien, boss and building (snowmen swap their top hat for one), the knights, police, wizards and
   colonists, the crew pictures, Elder Vell and Zorp's family. Party hats replace Santa hats on December 31.
 - **New Year buildings** on every level except Training Camp:
   - **Confetti Launcher** (40 metal, 1 energy/s): every 6 seconds it blasts confetti over the whole
